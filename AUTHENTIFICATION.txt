@@ -1,0 +1,141 @@
+AUTHENTIFICATION ET ROLES - PATH FORWARD
+========================================
+
+ROLES
+-----
+- user : voit et modifie uniquement les sous-projets qui lui sont attribues.
+- admin : voit tous les projets et peut utiliser les actions metier globales.
+- superadmin : droits admin + remplacement du master et rangement technique.
+
+Les controles sont effectues par le serveur sur chaque route. Modifier le HTML,
+deviner une URL ou changer le projet dans une requete ne donne aucun droit.
+
+PREMIER LANCEMENT
+-----------------
+1. Lancer : python app.py
+2. Les comptes initiaux sont copies une seule fois dans :
+     platform_data/auth/users.json
+3. Chaque mot de passe livre est temporaire. Le changement est obligatoire a
+   la premiere connexion.
+
+Les mots de passe ne sont jamais stockes en clair. Ils utilisent
+PBKDF2-HMAC-SHA256 avec sel et 600 000 iterations. Les anciennes empreintes sont
+renforcees automatiquement lors d'une connexion reussie.
+
+ADMINISTRER LES COMPTES
+-----------------------
+Ouvrir un terminal dans le dossier de l'application :
+
+  python gerer_comptes.py lister
+  python gerer_comptes.py verifier
+  python gerer_comptes.py ajouter
+  python gerer_comptes.py acces
+  python gerer_comptes.py role
+  python gerer_comptes.py motdepasse
+  python gerer_comptes.py desactiver
+  python gerer_comptes.py activer
+
+Pour retirer rapidement un acces, utiliser "desactiver". Un reset du mot de
+passe ou une desactivation invalide les sessions correspondantes.
+
+PORTABILITE
+-----------
+Aucun chemin C:\Users\... n'est code. Par defaut, les comptes et le journal
+d'audit restent dans platform_data/auth. Les chemins relatifs de config.json
+sont resolus depuis le dossier de l'application.
+
+Variables facultatives :
+- PF_USERS : emplacement du fichier mutable des comptes
+- PF_SESSION_IDLE_MINUTES : expiration apres inactivite (30 par defaut)
+- PF_SESSION_HOURS : duree absolue d'une session (8 par defaut)
+- PF_HOST / PF_PORT : adresse et port du serveur
+- PF_TLS_CERT / PF_TLS_KEY : certificat et cle HTTPS
+
+ACCES RESEAU
+------------
+Par defaut, le serveur ecoute uniquement 127.0.0.1. Un demarrage sur le reseau
+est refuse sans HTTPS. Pour une publication a plusieurs collaborateurs,
+installer un certificat valide et configurer PF_TLS_CERT/PF_TLS_KEY.
+
+La cible entreprise recommandee est Microsoft Entra ID (connexion Kohler,
+MFA et gestion centralisee). Elle necessite l'enregistrement de l'application
+par l'equipe IT ; l'authentification intégrée reste adaptée au pilote local.
+
+LISTE D'IDENTIFIANTS INITIAUX
+-----------------------------
+Lancer 07_GENERER_LISTE_IDENTIFIANTS.bat. Un seul CSV confidentiel est créé :
+platform_data/auth/identifiants_utilisateurs.csv. S'il existe déjà, il est
+seulement ouvert : aucun mot de passe n'est regénéré. Chaque mot de passe
+temporaire devient invalide dès que l'utilisateur choisit son mot de passe
+personnel, puis sa cellule est effacée du CSV. L'application conserve uniquement
+l'empreinte PBKDF2.
+
+Avec le même paquet, un seul code initial commun est utilisé pour tous les
+comptes et tous les PC. Deux installations indépendantes affichent donc
+exactement le même code dans chaque ligne active du CSV. Le code est robuste
+et non égal à 0000. Il doit obligatoirement être remplacé par chaque utilisateur
+à sa première connexion. La graine n'est jamais affichée dans l'interface ou
+les logs ; le paquet administrateur complet doit rester réservé aux
+administrateurs.
+
+Si un ancien CSV existe déjà, le premier lancement de 07 détecte ses codes
+différents et harmonise automatiquement uniquement les codes temporaires encore
+actifs. Cette migration se produit une seule fois. Les mots de passe personnels
+déjà choisis ne sont jamais réinitialisés.
+
+MEMES ACCES SUR UN AUTRE APPAREIL
+---------------------------------
+La génération initiale est identique sur deux installations issues du
+même paquet. Après qu'un utilisateur a choisi son mot de passe personnel, ce
+nouveau mot de passe reste local à l'installation où il l'a changé. Pour
+synchroniser ensuite ces mots de passe personnels, lancer sur l'appareil
+principal 10_EXPORTER_ACCES_PORTABLES.bat. Le fichier
+unique PathForward_Auth_Portable.zip contient les comptes, affectations et
+empreintes PBKDF2 actuelles, sans le CSV ni aucun mot de passe en clair.
+
+Sur l'autre appareil :
+1. placer cette archive dans le dossier de l'application ;
+2. fermer Path Forward ;
+3. lancer 11_IMPORTER_ACCES_PORTABLES.bat et taper IMPORTER.
+
+Les mêmes mots de passe fonctionnent alors sur les deux appareils. Les anciens
+fichiers de l'appareil cible sont conservés dans auth/_deleted_backup. Ne lancez
+pas 07 sur chaque appareil séparément : créez la liste une seule fois, puis
+exportez/importez les empreintes.
+
+Pour corriger une adresse sans toucher au mot de passe ni aux affectations,
+lancer 12_MODIFIER_EMAIL.bat.
+
+Pour réparer les deux comptes superadmin d'une ancienne installation, lancer
+13_REPARER_EMAILS_ET_CODE.bat puis taper REPARER. Cette action corrige leurs
+adresses et les replace sur le code commun. Les autres comptes, rôles,
+sous-projets et mots de passe personnels restent inchangés.
+
+MOT DE PASSE OUBLIE
+-------------------
+Le lien affiche d'abord « Je ne l'ai plus ». Après envoi de l'email exact, la
+demande est enregistrée par le serveur Path Forward. L'administrateur lance
+08_TRAITER_MOTS_DE_PASSE_OUBLIES.bat sur le PC qui héberge ce serveur. Le
+traitement met à jour la même ligne du CSV unique.
+
+Le second choix « J'ai un code temporaire » permet de définir directement un
+mot de passe personnel. Il ne crée donc aucune demande dans le programme 08.
+Aucun mot de passe initial déjà utilisé ne peut resservir.
+
+PROTECTIONS INCLUSES
+--------------------
+- cookie de session HttpOnly, SameSite=Strict et Secure sous HTTPS ;
+- jeton CSRF sur toutes les mutations ;
+- expiration inactive et absolue, rotation apres changement de mot de passe ;
+- limitation des tentatives de connexion ;
+- en-tetes CSP, anti-frame, anti-MIME et politique de permissions ;
+- reponses d'erreur sans chemin personnel ni trace Python ;
+- journal d'audit local sans mot de passe ni jeton de session.
+
+IMPORTANT
+---------
+Proteger le compte Windows et les droits NTFS du dossier platform_data : une
+personne Demo User 1nt un acces administrateur au disque de la machine peut modifier
+les fichiers locaux. Ne jamais envoyer users.json, audit.log ou l'archive
+portable par email public ; transférez l'archive uniquement entre appareils
+administrés et supprimez la copie de transport après import.

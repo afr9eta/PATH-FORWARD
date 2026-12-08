@@ -1,0 +1,36 @@
+# Python and operating-system files
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.DS_Store
+__MACOSX/
+# Private deployment data and authentication material
+config.json
+.env
+.env.*
+platform_data/
+.local-demo/
+users.json
+user.json
+users.initial.json
+initial_password_seed.txt
+identifiants_utilisateurs*.csv
+password_reset_requests.json
+*.log
+*.pem
+*.key
+*.p12
+*.gguf
+models/*
+bundled_assets/auth/
+bundled_assets/ai/knowledge.json
+# Local business documents
+*.xlsx
+*.xlsm
+*.xls
+*.pptx
+*.ppt
+*.pdf
+*.zip

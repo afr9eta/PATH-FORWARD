@@ -1,0 +1,9 @@
+PATH FORWARD COCKPIT v56 — FAST DATA ANALYST
+
+- Le statut technique « Qwen local actif · sans clé API » est masqué dans l’interface.
+- Les analyses KPI et Plan sont calculées et rédigées directement par Python.
+- Qwen n’ajoute plus de rubriques génériques ou de recommandations non prouvées.
+- Les tendances affichent désormais : valeurs de début/fin, variation nette, variation %, profil interannuel, minimum, maximum et amplitude.
+- Le planner Qwen n’est appelé que pour les demandes ambiguës.
+- Paramètres Qwen réduits pour une meilleure vitesse CPU : contexte 4096, 420 tokens de sortie et contexte métier compact.
+- Qwen reste local et ne nécessite aucune clé API.

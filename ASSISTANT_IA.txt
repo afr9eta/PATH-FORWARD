@@ -1,0 +1,21 @@
+ASSISTANT PATH FORWARD - QWEN LOCAL CPU
+
+Le cockpit utilise maintenant Qwen3-0.6B-Q8_0.gguf en local via llama.cpp.
+Aucune cle API ni connexion a un fournisseur IA cloud n'est necessaire.
+
+Fonctionnement :
+- Python garde l'autorite sur les calculs KPI, les droits et les fichiers.
+- Qwen comprend la demande et ameliore la redaction des reponses.
+- Le modele et les donnees restent sur la machine qui heberge l'application.
+- Si Qwen est absent ou en panne, les fonctions Python du cockpit restent actives.
+
+Installation :
+1. Lancez 01_INSTALLER.bat.
+2. Placez Qwen3-0.6B-Q8_0.gguf dans le dossier models.
+3. Lancez 10_INSTALLER_QWEN_LOCAL.bat.
+4. Lancez 11_TESTER_QWEN_LOCAL.bat.
+5. Lancez 02_LANCER_PATH_FORWARD.bat.
+
+Important pour l'hebergement :
+Le fichier GGUF et llama.cpp doivent etre installes sur la machine serveur,
+pas seulement sur le PC de developpement.

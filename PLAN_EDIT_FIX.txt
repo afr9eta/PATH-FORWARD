@@ -1,0 +1,28 @@
+CORRECTIF « MODIFIER PLAN »
+===========================
+
+Le bouton « Modifier plan sélectionné » ouvre maintenant le PPT du sous-scope
+enregistré dans platform_data/plan_de_saisie_ppt_sections. Le master global n'est
+jamais modifié.
+
+Après sauvegarde dans PowerPoint, la plateforme vérifie que le fichier a changé,
+réexporte les slides du sous-scope en PNG et actualise la galerie. Si aucune
+sauvegarde n'a encore été détectée, l'ancien aperçu reste affiché.
+
+Le chargement initial et « Actualiser preview » utilisent uniquement les images et
+le cache. PowerPoint intervient seulement après « Ouvrir PPT », « Modifier » ou
+« Reconstruire depuis master ».
+
+Si le master global est absent mais qu'une ancienne image existe, « Ouvrir PPT »
+peut créer une copie locale multi-slides à partir de ces images afin de permettre
+une modification sans bloquer l'interface. Pour une reconstruction complète,
+importer le vrai Plan De Saisie.pptx contenant toutes les sections.
+
+SOURCE PPT TEAMS / ONEDRIVE
+---------------------------
+Quand aucune image n'est disponible, la plateforme cherche aussi un PPT de
+sous-scope dans les racines Teams/OneDrive détectées (par exemple Morocco.pptx,
+Morocco - Plan de saisie.pptx ou un fichier placé dans un dossier Morocco).
+Le master global Plan De Saisie.pptx est exclu de cette recherche.
+Le PPT trouvé est copié dans la plateforme uniquement lors d'une action explicite
+« Ouvrir PPT » ou « Exporter PPT ».

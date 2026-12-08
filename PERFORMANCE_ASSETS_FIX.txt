@@ -1,0 +1,14 @@
+Path Forward - Fast assets fix
+
+Corrections :
+- Mode rapide Plan de saisie : affiche d'abord les images existantes, sans ouvrir PowerPoint.
+- Fallback images si le master PPT est incomplet/lent.
+- Recherche multi-racines des anciens plans et backups.
+- Ouverture/téléchargement des anciens backups corrigés.
+- Cache du nombre de slides PowerPoint pour éviter les ouvertures répétées.
+
+Pour forcer le mode PPT : mettre dans config.json :
+  "plan_image_first": "0"
+
+Pour garder le mode rapide :
+  "plan_image_first": "1"

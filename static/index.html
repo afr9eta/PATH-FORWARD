@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Path Forward 25-30</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   PATH FORWARD 25-30 — « Operations Cockpit »
+   Surface de pilotage : rail graphite + canvas porcelaine,
+   langage de mesure monospace, signature « règle d'atelier ».
+   ============================================================ */
+:root{
+  /* --- variables historiques conservées (styles inline JS en dépendent) --- */
+  --white:#FFFFFF;--beige:#F5F3EC;--ink:#161B18;
+  --green:#1E5A38;--green-dark:#164229;--green-deep:#0F2E1D;
+  --brass:#B0863B;--steel:#5B6B7A;--line:#E3E0D5;--danger:#AE3B2C;
+  /* --- système cockpit --- */
+  --graphite:#141A17;--graphite-2:#1C2420;--graphite-3:#243029;
+  --rail-line:rgba(233,240,231,.10);--rail-text:#C9D3C8;--rail-dim:#8AA08D;--rail-bright:#F3F7F1;
+  --porcelain:#F5F3EC;--paper:#FFFFFF;--muted:#5C665E;--muted-2:#7C857B;
+  --pos:#1E7A47;--neg:#AE3B2C;--tick:#B0863B;
+  --hair:#E3E0D5;--hair-soft:#EDEBE1;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --disp:'Archivo',sans-serif;--body:'Inter',sans-serif;
+  --rail-w:250px;--bar-h:58px;
+  --sh-1:0 1px 0 rgba(20,26,23,.04);--sh-2:0 10px 30px rgba(20,26,23,.10);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:var(--body);background:var(--porcelain);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased}
+/* fine paper grain on the canvas (very subtle, engineered not decorative) */
+body::before{content:"";position:fixed;inset:0 0 0 var(--rail-w);pointer-events:none;z-index:0;
+  background:radial-gradient(circle at 1px 1px,rgba(20,26,23,.018) 1px,transparent 0);background-size:22px 22px}
+
+/* =========================== COMMAND RAIL =========================== */
+.rail{position:fixed;inset:0 auto 0 0;width:var(--rail-w);background:var(--graphite);color:var(--rail-text);
+  display:flex;flex-direction:column;z-index:50;border-right:1px solid var(--rail-line)}
+/* signature : règle d'atelier le long du bord intérieur du rail */
+.rail::after{content:"";position:absolute;top:0;bottom:0;right:0;width:10px;pointer-events:none;
+  background:
+    repeating-linear-gradient(to bottom,var(--rail-line) 0 1px,transparent 1px 12px),
+    linear-gradient(to left,rgba(176,134,59,.22),transparent 10px)}
+.rail-brand{padding:22px 20px 16px;border-bottom:1px solid var(--rail-line);position:relative}
+.rail-brand .kohler{font-family:var(--disp);font-weight:800;font-size:25px;letter-spacing:.09em;color:#fff;line-height:1}
+.rail-brand .kohler sup{font-size:9px;vertical-align:super;color:var(--brass)}
+.rail-brand .prog{margin-top:11px;font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--rail-dim);display:flex;flex-direction:column;gap:3px}
+.rail-brand .prog b{color:var(--brass);font-weight:500}
+.rail-nav{flex:1;overflow-y:auto;padding:16px 12px 16px 14px}
+.rail-nav::-webkit-scrollbar{width:7px}
+.rail-nav::-webkit-scrollbar-thumb{background:rgba(233,240,231,.13);border-radius:8px}
+.rail-sec{font-family:var(--mono);font-size:9.5px;letter-spacing:.24em;color:var(--rail-dim);padding:6px 8px 9px}
+/* ligne projet = index de plan (callout monospace + libellé + compteur) */
+.rail-proj{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;
+  color:var(--rail-text);font:500 13px var(--body);padding:9px 9px;border-radius:7px;cursor:pointer;position:relative}
+.rail-proj:hover{background:rgba(233,240,231,.06);color:#fff}
+.rail-proj.active{background:rgba(233,240,231,.09);color:#fff}
+.rail-proj.active::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:2px;background:var(--brass);border-radius:2px}
+.rail-proj .callout{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--graphite);background:var(--rail-dim);
+  border-radius:4px;padding:2px 5px;min-width:26px;text-align:center;flex:none;font-weight:500}
+.rail-proj.active .callout{background:var(--brass);color:#20160a}
+.rail-proj.is-all .callout{background:var(--brass);color:#20160a}
+.rail-proj .lbl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rail-proj .n{font-family:var(--mono);font-size:10.5px;color:var(--rail-dim)}
+/* sous-scopes = sous-index, guidés par un rail brass */
+.rail-subs{margin:2px 0 8px 19px;padding-left:14px;border-left:1px solid var(--rail-line);display:flex;flex-direction:column;gap:1px;position:relative}
+.rail-sub{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;border:0;
+  color:var(--rail-dim);font:400 12.5px var(--body);padding:6px 9px;border-radius:6px;cursor:pointer;position:relative}
+.rail-sub::before{content:"";position:absolute;left:-15px;top:50%;width:9px;height:1px;background:var(--rail-line)}
+.rail-sub:hover{background:rgba(233,240,231,.06);color:#fff}
+.rail-sub.active{color:var(--brass);font-weight:600}
+.rail-sub.active::before{background:var(--brass);width:12px;left:-15px}
+.rail-foot{padding:13px 18px;border-top:1px solid var(--rail-line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rail-foot .win{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;color:var(--rail-dim)}
+.rail-foot .ver{font-family:var(--mono);font-size:10px;color:var(--rail-dim)}
+.rail-foot img{height:22px;background:#fff;border-radius:4px;padding:2px 7px}
+
+/* =========================== SHELL / INSTRUMENT BAR =========================== */
+.shell{margin-left:var(--rail-w);min-height:100vh;display:flex;flex-direction:column;position:relative;z-index:1}
+.instrument{position:sticky;top:0;z-index:40;height:var(--bar-h);background:rgba(245,243,236,.9);backdrop-filter:blur(8px);
+  display:flex;align-items:center;gap:14px;padding:0 26px;border-bottom:1px solid var(--hair);position:relative}
+/* signature echo : règle sous la barre */
+.instrument::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:4px;pointer-events:none;
+  background:repeating-linear-gradient(to right,var(--hair) 0 1px,transparent 1px 14px)}
+.menu-btn{display:none;background:var(--paper);border:1px solid var(--hair);border-radius:7px;width:34px;height:34px;cursor:pointer;color:var(--ink);font-size:15px;flex:none}
+.path{display:flex;align-items:center;flex-wrap:wrap;gap:1px;min-width:0;flex:1;font-family:var(--mono)}
+.crumb{background:transparent;border:0;padding:5px 7px;font:500 12.5px var(--mono);color:var(--muted);cursor:pointer;border-radius:5px;white-space:nowrap;letter-spacing:.01em}
+.crumb:hover{background:rgba(30,90,56,.08);color:var(--green-dark)}
+.crumb.current{color:var(--ink);cursor:default;font-weight:500}
+.crumb.current:hover{background:transparent}
+.crumb + .crumb::before{content:"/";color:#B9B3A2;margin-right:7px;font-weight:400}
+.bar-right{display:flex;align-items:center;gap:11px;flex:none}
+.userbox{display:flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--hair);border-radius:8px;padding:5px 6px 5px 10px;min-width:0}
+.userbox .identity{display:flex;flex-direction:column;min-width:0;max-width:150px;line-height:1.15}
+.userbox .identity b{font:600 11.5px var(--disp);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.userbox .identity small{font:500 8.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin-top:3px}
+.userbox .logout{border:0;background:transparent;color:var(--muted);font:600 11px var(--body);padding:5px 7px;border-radius:5px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.userbox .logout:hover{background:rgba(174,59,44,.08);color:var(--danger)}
+/* jauge de synchronisation = instrument */
+.gauge{display:flex;align-items:center;gap:9px;background:var(--paper);border:1px solid var(--hair);border-radius:8px;padding:6px 12px;white-space:nowrap}
+.gauge .ch{display:flex;align-items:center;gap:7px}
+.gauge .dot{width:7px;height:7px;border-radius:50%;background:var(--pos);flex:none;box-shadow:0 0 0 3px rgba(30,122,71,.14)}
+.gauge.ok .dot{background:var(--pos);box-shadow:0 0 0 3px rgba(30,122,71,.14)}
+.gauge.syncing .dot{background:#C9902B;box-shadow:0 0 0 3px rgba(201,144,43,.16);animation:pulse 1.1s infinite}
+.gauge.update .dot{background:var(--brass);box-shadow:0 0 0 3px rgba(176,134,59,.16)}
+.gauge.offline .dot{background:var(--neg);box-shadow:0 0 0 3px rgba(174,59,44,.16)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.gauge .k{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--muted-2);text-transform:uppercase}
+.gauge .v{font-family:var(--mono);font-size:11px;color:var(--ink);font-variant-numeric:tabular-nums}
+.gauge .sep{width:1px;height:18px;background:var(--hair)}
+.gauge .chan{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--muted-2);text-transform:uppercase}
+.search{display:flex;align-items:center;background:var(--paper);border:1px solid var(--hair);border-radius:8px;padding:0 10px;width:236px}
+.search svg{flex:none;color:var(--muted-2)}
+.search input{flex:1;border:0;outline:0;background:transparent;font:13px var(--body);padding:9px 8px;color:var(--ink);min-width:0}
+.search input::placeholder{color:var(--muted-2)}
+
+/* boutons — carrés d'atelier, précis */
+.btn{font:600 12.5px var(--body);padding:9px 15px;border-radius:8px;border:1px solid var(--green);background:var(--green);color:#fff;cursor:pointer;text-decoration:none;display:inline-block;transition:background .12s,border-color .12s}
+.btn:hover{background:var(--green-dark);border-color:var(--green-dark)}
+.btn.ghost{background:transparent;color:var(--green);border-color:var(--line)}
+.btn.ghost:hover{background:rgba(30,90,56,.07);border-color:var(--green)}
+.btn.danger{border-color:var(--danger);background:transparent;color:var(--danger)}
+.btn.danger:hover{background:rgba(174,59,44,.09)}
+button[disabled],.btn[disabled]{opacity:.5;cursor:not-allowed}
+
+/* =========================== TABS SEGMENTÉS =========================== */
+.tabsbar{position:sticky;top:var(--bar-h);z-index:35;background:var(--porcelain);border-bottom:1px solid var(--hair);padding:0 26px;display:none}
+.tabsbar.on{display:flex;gap:0}
+.seg{position:relative;background:transparent;border:0;padding:12px 16px;font:600 12.5px var(--disp);color:var(--muted);cursor:pointer;letter-spacing:.005em}
+.seg .sn{font-family:var(--mono);font-size:10px;color:var(--muted-2);margin-right:7px}
+.seg:hover{color:var(--green-dark)}
+.seg.active{color:var(--ink)}
+.seg.active .sn{color:var(--brass)}
+.seg.active::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;background:var(--brass)}
+
+/* =========================== CANVAS =========================== */
+main{flex:1;padding:26px 30px 44px;max-width:1580px;width:100%;position:relative;z-index:1}
+.status{margin:0 0 16px;background:#F6ECD4;border:1px solid #E6D3A4;border-left:3px solid var(--brass);border-radius:8px;padding:10px 15px;font-size:12.5px;color:#6A5117}
+.status b{color:#4C390B}
+.status .err{color:var(--danger)}
+.eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--brass);text-transform:uppercase;margin-bottom:9px;display:flex;align-items:center;gap:9px}
+.eyebrow::after{content:"";flex:0 0 32px;height:1px;background:repeating-linear-gradient(to right,var(--brass) 0 1px,transparent 1px 5px);opacity:.6}
+h2.pagetitle{font-family:var(--disp);font-weight:800;font-size:26px;letter-spacing:-.015em;margin-bottom:6px;line-height:1.08}
+.lede{font-size:13.5px;color:var(--muted);margin-bottom:22px;max-width:760px;line-height:1.55}
+
+/* cartes = plaques d'instrument */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:14px}
+.card{background:var(--paper);border:1px solid var(--hair);border-radius:10px;padding:20px 20px 18px;cursor:pointer;position:relative;overflow:hidden;transition:border-color .14s,box-shadow .14s;box-shadow:var(--sh-1)}
+.card::before{content:"";position:absolute;top:0;left:0;width:0;height:2px;background:var(--brass);transition:width .18s ease}
+.card:hover{border-color:var(--graphite-3);box-shadow:var(--sh-2)}
+.card:hover::before{width:38px}
+.card .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--brass);margin-bottom:9px}
+.card h3{font-family:var(--disp);font-weight:700;font-size:16px;line-height:1.28;margin-bottom:11px;color:var(--ink)}
+.card .meta{font-size:12.5px;color:var(--muted)}
+.card .meta b{font-family:var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* 4 fonctions = séquence numérotée (numérotation justifiée) */
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.choice{background:var(--paper);border:1px solid var(--hair);border-radius:10px;padding:22px 20px;cursor:pointer;min-height:156px;display:flex;flex-direction:column;position:relative;overflow:hidden;transition:border-color .14s,box-shadow .14s;box-shadow:var(--sh-1)}
+.choice::after{content:"";position:absolute;left:20px;bottom:0;width:0;height:2px;background:var(--brass);transition:width .18s ease}
+.choice:hover{border-color:var(--graphite-3);box-shadow:var(--sh-2)}
+.choice:hover::after{width:34px}
+.choice .n{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--brass)}
+.choice h3{font-family:var(--disp);font-weight:700;font-size:18px;margin:12px 0 8px;color:var(--ink)}
+.choice p{font-size:12.5px;color:var(--muted);line-height:1.5}
+
+/* barre de fichiers + relevés (stats) */
+.filebar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.filebar .info{font-size:13px;color:var(--muted)}
+.filebar .info b{color:var(--ink)}
+.plan-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.stats{display:flex;flex-wrap:wrap;gap:0;margin-bottom:18px;background:var(--paper);border:1px solid var(--hair);border-radius:10px;overflow:hidden;box-shadow:var(--sh-1)}
+.stat{padding:13px 20px;min-width:132px;border-right:1px solid var(--hair-soft);flex:1}
+.stat:last-child{border-right:0}
+.stat .v{font-family:var(--mono);font-size:19px;color:var(--green-dark);font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.stat .l{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2);margin-top:4px}
+
+/* =========================== DATA TERMINAL (KPI) =========================== */
+.tablewrap{background:var(--paper);border:1px solid var(--hair);border-radius:10px;overflow:auto;max-height:58vh;box-shadow:var(--sh-1)}
+table{border-collapse:collapse;font-size:12.5px;min-width:1600px}
+thead th{position:sticky;top:0;background:var(--graphite);color:#EAF0E8;font:600 10.5px var(--disp);letter-spacing:.02em;padding:11px 13px;text-align:left;white-space:nowrap;border-right:1px solid var(--rail-line);cursor:pointer;z-index:3}
+thead th:hover{background:var(--graphite-2)}
+tbody td{padding:9px 13px;border-bottom:1px solid var(--hair-soft);border-right:1px solid #F4F2E9;vertical-align:top;line-height:1.45;max-width:300px}
+tbody tr:hover{background:#F1F5EF}
+.kpitable table{font-size:12px;min-width:860px}
+.kpitable thead th{background:var(--graphite)}
+.kpitable thead th:hover{background:var(--graphite-2)}
+.kpitable .filterrow th{top:35px;background:#EEF1EA;color:var(--green-dark);padding:6px;z-index:2;cursor:default;border-right:1px solid var(--hair)}
+.filterselect{width:100%;max-width:170px;border:1px solid #C5CEC2;border-radius:6px;background:#fff;color:var(--ink);font:11px var(--body);padding:4px 6px}
+.kpitable{box-shadow:var(--sh-1)}
+.kpitable tbody tr{transition:background .1s}
+.kpitable tbody td{max-width:360px}
+/* nombres = langage de mesure (tabulaire, aligné) */
+td.num-pos,td.num-neg{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+td.num-pos{color:var(--pos);font-weight:600}
+td.num-neg{color:var(--neg);font-weight:600}
+/* teintes Excel conservées (miroir de la source) */
+td.col-kpi{background:#E4F0DB;font-weight:700;color:#1E4A23}
+td.col-actions{background:#FBF1CF}
+td.col-target{background:#DEEAF3}
+td.col-plan{background:#EAF0E7;font-weight:600}
+td.col-forecast{background:#FADFD1}
+td.col-ytd{background:#EBE6F1}
+td.cell-important{box-shadow:inset 3px 0 0 var(--brass)}
+
+/* boîte de configuration du tableau */
+.kpi-toolbar{background:var(--paper);border:1px solid var(--hair);border-radius:10px;padding:15px 16px;margin:0 0 16px;box-shadow:var(--sh-1)}
+.kpi-toolbar-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.kpi-toolbar-title{font:700 13px var(--disp);color:var(--green-dark);letter-spacing:.01em}
+.kpi-toolbar-note{font-size:12px;color:var(--muted);margin-top:4px;max-width:640px;line-height:1.45}
+.kpi-col-count{font-family:var(--mono);font-size:10.5px;color:var(--green-dark);background:#EAF0E7;border:1px solid #D6E1D3;border-radius:6px;padding:5px 9px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi-chips{display:flex;gap:6px;flex-wrap:wrap}
+.kpi-chip{font:600 11px var(--body);border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--muted);padding:7px 11px;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
+.kpi-chip:hover{background:rgba(30,90,56,.06);border-color:var(--green);color:var(--green-dark)}
+.kpi-chip.active{background:var(--graphite);color:#EAF0E8;border-color:var(--graphite)}
+.kpi-filterbox{border-top:1px solid var(--hair-soft);margin-top:14px;padding-top:11px}
+.kpi-filterbox summary{cursor:pointer;color:var(--green-dark);font:600 12px var(--disp);list-style-position:inside}
+.kpi-filterbox summary::marker{color:var(--brass)}
+.kpi-filter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:9px;margin-top:12px}
+.kpi-filter-control{background:var(--porcelain);border:1px solid var(--hair);border-radius:8px;padding:8px}
+.kpi-filter-control label{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 10px var(--mono);letter-spacing:.04em;color:var(--green-dark);margin-bottom:5px}
+.kpi-filter-control .filterselect{max-width:none}
+
+/* =========================== PPT / BACKUP / NOTICES =========================== */
+.pptbox,.createbox{background:var(--paper);border:1px solid var(--hair);border-radius:10px;padding:18px;margin:14px 0;box-shadow:var(--sh-1)}
+.pptbox h3,.createbox h3{font-family:var(--disp);font-size:16px;margin-bottom:8px;color:var(--green-dark)}
+.pptbox p,.createbox p{font-size:12.5px;color:var(--muted);margin-bottom:12px;line-height:1.5}
+.notice{background:var(--paper);border:1px solid var(--hair);border-radius:10px;padding:22px;color:var(--muted);font-size:13.5px;line-height:1.7;box-shadow:var(--sh-1)}
+.notice b{color:var(--green-dark)}
+.notice.error{border-color:#E0A69C;border-left:3px solid var(--danger);background:#FDF5F3}
+.notice.error b{color:var(--danger)}
+.notice code{font-family:var(--mono);background:var(--hair-soft);padding:2px 7px;border-radius:5px;font-size:12px;word-break:break-all;color:var(--ink)}
+.bktable{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--hair);border-radius:10px;overflow:hidden}
+.bktable th{background:#EEF1EA;color:var(--green-dark);text-align:left;font:600 11.5px var(--disp);letter-spacing:.02em;padding:11px 14px}
+.bktable td{padding:10px 14px;border-top:1px solid var(--hair-soft);font-size:13px}
+.bkactions{display:flex;gap:6px;flex-wrap:wrap}
+.bkactions .btn{padding:6px 12px;font-size:12px}
+.bkgroup{background:var(--paper);border:1px solid var(--hair);border-radius:9px;margin:8px 0;overflow:hidden;box-shadow:var(--sh-1)}
+.bkgroup summary{cursor:pointer;padding:11px 14px;font:600 12.5px var(--disp);color:var(--green-dark);list-style-position:inside}
+.bkgroup summary::marker{color:var(--brass)}
+.bkgroup summary span{font:400 12px var(--body);color:var(--muted);margin-left:8px}
+.bkgroup .bktable{border:0;border-radius:0}
+.bkstatus{display:inline-block;border-radius:5px;padding:4px 10px;font:600 10.5px var(--mono);letter-spacing:.04em;white-space:nowrap;text-transform:uppercase}
+.bkstatus.ok{background:#DCEEDB;color:#245C2C}
+.bkstatus.stale{background:#F7E4BC;color:#835012}
+.bkstatus.missing{background:#F5DBD3;color:var(--danger)}
+.bkstatus.unknown{background:var(--hair-soft);color:var(--muted)}
+.bk-completeness{margin:16px 0}
+.bk-completeness table{min-width:720px}
+.kpi-source-panel{scroll-margin-top:80px}
+.dropzone{border:1.5px dashed var(--line);border-radius:10px;padding:20px;text-align:center;color:var(--muted);font-size:13px;background:var(--paper);margin-top:14px;transition:border-color .12s,background .12s}
+.dropzone.drag{border-color:var(--green);background:rgba(30,90,56,.06)}
+
+/* =========================== PLAN SLIDES =========================== */
+.planimg{max-width:100%;border:1px solid var(--hair);border-radius:10px;background:#fff;display:block}
+.slidegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:14px}
+.slidecard{background:#fff;border:1px solid var(--hair);border-radius:10px;overflow:hidden;box-shadow:var(--sh-1);transition:box-shadow .14s,border-color .14s}
+.slidecard:hover{box-shadow:var(--sh-2)}
+.slidecard img{width:100%;display:block;background:#f6f6f2;border-bottom:1px solid var(--hair)}
+.slidecard .body{padding:12px 14px}
+.slidecard h3{font-family:var(--disp);font-size:15px;margin-bottom:6px;color:var(--green-dark)}
+.slidecard p{font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.4}
+.slidecard.active{outline:2px solid var(--green);outline-offset:-2px;box-shadow:0 0 0 4px rgba(30,90,56,.10)}
+.selected-slide{max-width:980px;margin-bottom:18px}
+.section-label{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--green-dark);margin:20px 0 9px;display:flex;align-items:center;gap:9px}
+.section-label::after{content:"";flex:1;height:1px;background:repeating-linear-gradient(to right,var(--hair) 0 1px,transparent 1px 6px)}
+
+mark{background:#F1D89E;border-radius:3px;padding:0 2px}
+
+/* =========================== SKELETONS =========================== */
+.skel{position:relative;overflow:hidden;background:var(--hair-soft);border-radius:8px}
+.skel::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);animation:sk 1.3s infinite}
+@keyframes sk{to{transform:translateX(100%)}}
+.skel-line{height:12px;margin:9px 0}
+.skel-card{height:118px;border-radius:10px}
+.skel-slide{height:220px;border-radius:10px}
+.skel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:14px}
+.rail-skel{padding:10px 8px;display:flex;flex-direction:column;gap:11px}
+.rail-skel .skel{background:rgba(233,240,231,.09)}
+.rail-skel .skel::after{background:linear-gradient(90deg,transparent,rgba(233,240,231,.12),transparent)}
+
+/* =========================== A11Y / RESPONSIVE =========================== */
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+  html{scroll-behavior:auto}
+  .skel::after{display:none}
+}
+.scrim{display:none}
+@media (max-width:1080px){
+  .rail{transform:translateX(-100%);transition:transform .2s ease}
+  body.rail-open .rail{transform:translateX(0);box-shadow:0 0 48px rgba(0,0,0,.35)}
+  body.rail-open .scrim{display:block;position:fixed;inset:0;background:rgba(16,24,18,.42);z-index:45}
+  body::before{left:0}
+  .shell{margin-left:0}
+  .menu-btn{display:inline-flex;align-items:center;justify-content:center}
+  .choices{grid-template-columns:repeat(2,1fr)}
+  .search{width:180px}
+  main{padding:22px 18px 40px}
+  .tabsbar{padding:0 18px}
+}
+@media (max-width:720px){
+  .choices{grid-template-columns:1fr}
+  .stats{flex-direction:column}
+  .stat{border-right:0;border-bottom:1px solid var(--hair-soft)}
+  .gauge .chan,.gauge .sep{display:none}
+  .search{display:none}
+  .userbox .identity{display:none}
+  .instrument{padding:0 14px;gap:9px}
+  .seg{padding:11px 11px;font-size:12px}
+}
+
+/* =========================== ASSISTANT PATH FORWARD =========================== */
+.ai-launch{position:fixed;right:24px;bottom:24px;z-index:78;border:1px solid #2F7951;border-radius:999px;background:var(--green);color:#fff;box-shadow:0 12px 32px rgba(20,26,23,.25);padding:12px 17px;display:flex;align-items:center;gap:9px;font:700 13px var(--body);cursor:pointer}
+.ai-launch:hover{background:var(--green-dark)}
+.ai-launch .spark{font-size:17px;color:#F0D79A}
+.ai-panel{position:fixed;right:24px;bottom:84px;z-index:77;width:min(430px,calc(100vw - 32px));height:min(650px,calc(100vh - 112px));background:#fff;border:1px solid var(--hair);border-radius:14px;box-shadow:0 24px 70px rgba(20,26,23,.24);display:flex;flex-direction:column;overflow:hidden}
+.ai-panel[hidden]{display:none}
+.ai-head{background:var(--graphite);color:#fff;padding:15px 17px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ai-title{font:800 15px var(--disp);letter-spacing:-.01em}
+.ai-title small{display:block;margin-top:4px;color:var(--rail-dim);font:9px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.ai-close{border:1px solid rgba(255,255,255,.16);border-radius:7px;background:transparent;color:#fff;width:31px;height:31px;cursor:pointer;font-size:18px}
+.ai-messages{flex:1;min-height:0;overflow:auto;padding:16px;background:linear-gradient(180deg,#F7F6F1,#F2F0E8);display:flex;flex-direction:column;gap:11px}
+.ai-message{max-width:89%;padding:11px 13px;border-radius:10px;font-size:12.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-message.assistant{align-self:flex-start;background:#fff;border:1px solid var(--hair);border-left:3px solid var(--brass);color:var(--ink)}
+.ai-message.user{align-self:flex-end;background:var(--green);color:#fff;border:1px solid var(--green)}
+.ai-message.error{border-left-color:var(--danger);color:var(--danger)}
+.ai-message.loading{color:var(--muted);font-style:italic}
+.ai-message.structured{white-space:normal;padding:10px;display:flex;flex-direction:column;gap:8px}
+.ai-response-title{font:800 13.5px var(--disp);color:var(--graphite);padding:2px 2px 6px;border-bottom:1px solid var(--hair-soft)}
+.ai-response-section{border:1px solid var(--hair-soft);border-left:4px solid #9AA39A;border-radius:8px;background:#FAFAF7;padding:8px 9px}
+.ai-response-section h4{margin:0 0 5px;font:800 10.5px var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.ai-response-section p{margin:0;line-height:1.48}
+.ai-response-section ul{margin:0;padding-left:17px;display:flex;flex-direction:column;gap:4px}
+.ai-response-section.positive{border-color:#CDE5D4;border-left-color:#2F8A57;background:#F1F8F3}
+.ai-response-section.positive h4{color:#216B42}
+.ai-response-section.positive h4::before{content:"✓ ";font-weight:900}
+.ai-response-section.negative{border-color:#F0CEC9;border-left-color:#C4473D;background:#FFF3F1}
+.ai-response-section.negative h4{color:#A53029}
+.ai-response-section.negative h4::before{content:"! ";font-weight:900}
+.ai-response-section.factual{border-color:#D8DEE2;border-left-color:#667681;background:#F5F7F8}
+.ai-response-section.factual h4{color:#46545D}
+.ai-response-section.factual h4::before{content:"• ";font-weight:900}
+.ai-response-section.neutral{border-color:#EADDBE;border-left-color:#B68A37;background:#FFF9EC}
+.ai-response-section.neutral h4{color:#85621E}
+.ai-response-section.neutral h4::before{content:"i ";font-weight:900}
+.ai-response-section.summary{border-left-color:var(--graphite);background:#F5F5F1}
+.ai-response-section.summary h4{color:var(--graphite)}
+.ai-response-section.summary p{font-weight:600;color:#2F3832}
+.ai-response-section li,.ai-response-section p{font-size:12px;line-height:1.45}
+.ai-response-section li+li{margin-top:3px}
+.ai-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:-4px;align-self:flex-start;max-width:95%}
+.ai-action{border:1px solid #BFCBBF;border-radius:7px;background:#fff;color:var(--green-dark);padding:8px 10px;font:700 11px var(--body);cursor:pointer}
+.ai-action:hover{border-color:var(--green);background:#EEF5EF}
+.ai-suggestions{padding:9px 12px 0;display:flex;gap:6px;overflow:auto;background:#fff;border-top:1px solid var(--hair-soft)}
+.ai-suggestion{white-space:nowrap;border:1px solid var(--hair);border-radius:999px;background:#fff;color:var(--green-dark);padding:7px 9px;font:600 10.5px var(--body);cursor:pointer}
+.ai-suggestion:hover{border-color:var(--green);background:#F3F7F2}
+.ai-form{padding:11px 12px 12px;background:#fff;display:flex;gap:8px;align-items:flex-end}
+.ai-input{flex:1;min-height:42px;max-height:100px;resize:vertical;border:1px solid #C7CCC3;border-radius:8px;padding:10px 11px;font:12.5px var(--body);line-height:1.4;color:var(--ink);outline:none}
+.ai-input:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(30,90,56,.12)}
+.ai-send{border:1px solid var(--green);border-radius:8px;background:var(--green);color:#fff;min-width:72px;height:42px;padding:0 12px;font:700 12px var(--body);cursor:pointer}
+.ai-send:disabled{opacity:.55;cursor:wait}
+@media(max-width:720px){
+  .ai-launch{right:14px;bottom:14px;padding:11px 14px}
+  .ai-panel{inset:10px;width:auto;height:auto;max-height:none;bottom:72px;border-radius:12px}
+}
+
+</style>
+</head>
+<body>
+<aside class="rail" id="rail" aria-label="Navigation Path Forward">
+  <div class="rail-brand">
+    <div class="kohler">KOHLER<sup>®</sup></div>
+    <div class="prog"><span><b>PATH FORWARD</b> 25–30</span><span>EUROPE · WIN AS ONE</span></div>
+  </div>
+  <nav class="rail-nav" id="railNav" aria-label="Projets et sous-scopes">
+    <div class="rail-skel">
+      <div class="skel skel-line" style="width:60%"></div>
+      <div class="skel skel-line" style="width:82%"></div>
+      <div class="skel skel-line" style="width:70%"></div>
+      <div class="skel skel-line" style="width:76%"></div>
+    </div>
+  </nav>
+  <div class="rail-foot">
+    <span class="win">WIN AS ONE</span>
+    <img src="img/winasone.png" alt="" onerror="this.style.display='none'">
+  </div>
+</aside>
+<div class="scrim" onclick="closeRail()"></div>
+
+<div class="shell">
+  <header class="instrument">
+    <button class="menu-btn" aria-label="Ouvrir la navigation" onclick="toggleRail()">☰</button>
+    <nav class="path" id="path" aria-label="Fil d'Ariane"></nav>
+    <div class="bar-right">
+      <div class="gauge ok" id="syncGauge" title="Synchronisation Excel · Teams/OneDrive">
+        <span class="ch"><span class="dot"></span><span class="k">Excel</span><span class="v" id="syncVal">—</span></span>
+        <span class="sep"></span>
+        <span class="chan">Teams · OneDrive</span>
+      </div>
+      <div class="search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Rechercher un projet, un sous-scope, un KPI">
+      </div>
+      <button class="btn ghost" onclick="refreshNow()">Actualiser maintenant</button>
+      <div class="userbox" id="userBox" aria-label="Compte connecté">
+        <span class="identity"><b id="userName">—</b><small id="userRole">Compte</small></span>
+        <a class="logout" href="/change-password.html">Mot de passe</a>
+        <button class="logout" onclick="logoutUser()">Déconnexion</button>
+      </div>
+    </div>
+  </header>
+  <div class="tabsbar" id="tabsbar"></div>
+  <main>
+    <div class="status" id="status" style="display:none"></div>
+    <div id="view">
+      <div class="skel skel-line" style="width:120px;height:14px;margin-bottom:10px"></div>
+      <div class="skel skel-line" style="width:230px;height:24px;margin-bottom:20px"></div>
+      <div class="skel-grid">
+        <div class="skel skel-card"></div><div class="skel skel-card"></div>
+        <div class="skel skel-card"></div><div class="skel skel-card"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<button class="ai-launch" id="aiLaunch" type="button" aria-controls="aiPanel" aria-expanded="false">
+  <span class="spark">✦</span><span>Assistant IA</span>
+</button>
+<section class="ai-panel" id="aiPanel" aria-label="Assistant Path Forward" hidden>
+  <header class="ai-head">
+    <div class="ai-title">Assistant Path Forward<small id="aiModeLabel" hidden></small></div>
+    <button class="ai-close" id="aiClose" type="button" aria-label="Fermer">×</button>
+  </header>
+  <div class="ai-messages" id="aiMessages" aria-live="polite"></div>
+  <div class="ai-suggestions" aria-label="Exemples de questions">
+    <button class="ai-suggestion" type="button" data-ai-question="Analyse ce sous-projet">Analyser les KPI</button>
+    <button class="ai-suggestion" type="button" data-ai-question="Donne-moi le Plan de saisie de ce sous-projet">Plan de saisie</button>
+    <button class="ai-suggestion" type="button" data-ai-question="Quels backups sont disponibles pour ce sous-projet ?">Backups</button>
+    <button class="ai-suggestion" type="button" data-ai-question="Que peux-tu faire ?">Aide</button>
+  </div>
+  <form class="ai-form" id="aiForm">
+    <textarea class="ai-input" id="aiInput" maxlength="1200" rows="2" placeholder="Ex. Calcule l’écart 2026 Forecast vs 2026 Plan"></textarea>
+    <button class="ai-send" id="aiSend" type="submit">Envoyer</button>
+  </form>
+</section>
+
+<script>
+let DB=null, dataRevision="", dataLoading=false;
+let CURRENT_USER=null, CSRF_TOKEN="";
+let lastSseEventVersion=-1, sseErrorShown=false;
+let state={project:null,sub:null,choice:null,q:"",sortCol:null,sortDir:1,kpiFilters:{},kpiColumns:null};
+const pathEl=document.getElementById("path"),viewEl=document.getElementById("view"),statusEl=document.getElementById("status"),qEl=document.getElementById("q");
+
+/* Toutes les mutations API reçoivent automatiquement le jeton CSRF de la
+   session. Le serveur vérifie ensuite le rôle et le sous-projet : l'interface
+   n'est jamais la seule barrière de sécurité. */
+const _nativeFetch=window.fetch.bind(window);
+window.fetch=async function(input,init={}){
+  const opts={...init};
+  const method=String(opts.method||(typeof input!=="string"&&input.method)||"GET").toUpperCase();
+  const rawUrl=typeof input==="string"?input:input.url;
+  const target=new URL(rawUrl,window.location.href);
+  if(target.origin===window.location.origin && !["GET","HEAD","OPTIONS"].includes(method)){
+    const headers=new Headers(opts.headers||{});
+    if(CSRF_TOKEN)headers.set("X-CSRF-Token",CSRF_TOKEN);
+    opts.headers=headers;
+  }
+  const response=await _nativeFetch(input,opts);
+  if(response.status===401){window.location.replace("/login.html");return response;}
+  if(response.status===403){
+    try{
+      const payload=await response.clone().json();
+      if(payload.passwordChangeRequired)window.location.replace("/change-password.html");
+    }catch(_e){}
+  }
+  return response;
+};
+
+function isAdmin(){return !!CURRENT_USER?.isAdmin;}
+function isSuperAdmin(){return !!CURRENT_USER?.isSuperAdmin;}
+function authOnly(condition,html){return condition?html:"";}
+function roleLabel(role){return ({superadmin:"Super administrateur",admin:"Administrateur",user:"Responsable"})[role]||"Utilisateur";}
+function renderUser(){
+  const name=document.getElementById("userName"),role=document.getElementById("userRole");
+  if(name)name.textContent=CURRENT_USER?.name||CURRENT_USER?.email||"—";
+  if(role)role.textContent=roleLabel(CURRENT_USER?.role);
+}
+async function bootstrapAuth(){
+  try{
+    const response=await _nativeFetch("/api/me",{cache:"no-store"});
+    if(!response.ok){window.location.replace("/login.html");return;}
+    const payload=await response.json();
+    CURRENT_USER=payload.user||null;
+    CSRF_TOKEN=CURRENT_USER?.csrfToken||"";
+    if(CURRENT_USER?.mustChangePassword){window.location.replace("/change-password.html");return;}
+    renderUser();
+    startExcelAutoRefresh();
+    await loadData(false,true);
+  }catch(_error){window.location.replace("/login.html");}
+}
+async function logoutUser(){
+  try{await fetch("/api/logout",{method:"POST"});}catch(_error){}
+  CURRENT_USER=null;CSRF_TOKEN="";window.location.replace("/login.html");
+}
+
+function dataRevisionKey(data){
+  if(!data)return "";
+  // L'eventVersion et la date OneDrive changent même si les cellules sont
+  // identiques : ils ne doivent jamais reconstruire l'écran.
+  if(data.contentRevision)return [data.ok?1:0,data.contentRevision,data.syncing?1:0,data.error||""].join("|");
+  const shape=(data.projects||[]).map(p=>`${p.label}:${p.subs?.length||0}:${p.subs?.reduce((n,s)=>n+(s.rowCount||0),0)||0}`).join(";");
+  return [data.ok?1:0,data.syncing?1:0,data.error||"",shape].join("|");
+}
+
+function isStableAssetView(){
+  return !!(state.project && state.sub && ["plan","backup","pathppt"].includes(state.choice));
+}
+
+async function loadData(silent=false, force=false){
+  // Le polling et un rafraîchissement manuel ne doivent pas lancer deux
+  // reconstructions simultanées de l'écran.
+  if(dataLoading)return {changed:false,busy:true};
+  dataLoading=true;
+  const keepProject=state.project?.label||null;
+  const keepSub=state.sub?.name||null;
+  const keepChoice=state.choice||null;
+  let selectionMissing=false;
+  if(!silent){statusEl.style.display="none";statusEl.textContent="";}
+  try{
+    const url="/api/data"+(force?"?force=1&t=":"?t=")+Date.now();
+    const r=await fetch(url,{cache:"no-store"});
+    const nextDB=await r.json();
+    DB=nextDB;
+    if(DB.ok){
+      if(keepProject){
+        state.project=(DB.projects||[]).find(p=>p.label===keepProject)||null;
+        if(state.project && keepSub){state.sub=(state.project.subs||[]).find(s=>s.name===keepSub)||null;}
+        else state.sub=null;
+        state.choice=state.sub?keepChoice:null;
+        selectionMissing=!state.project || (!!keepSub && !state.sub);
+      }
+      if(DB.syncing){statusEl.style.display="block";statusEl.innerHTML=`<span>Synchronisation Excel en cours — ancienne version affichée.</span>`;}
+      else if(!silent && DB.updated){statusEl.style.display="block";statusEl.innerHTML=`<span>Excel chargé — dernière mise à jour : <b>${DB.updated}</b></span>`;}
+    }else{
+      statusEl.style.display="block";statusEl.innerHTML=`<span class="err">${DB.error||"Erreur"}</span>`;
+    }
+  }catch(e){
+    statusEl.style.display="block";
+    statusEl.innerHTML='<span class="err">Serveur inaccessible — lancer : python app.py</span>';
+    const errorDB={ok:false,projects:[],error:"Serveur inaccessible"};
+    const changed=dataRevisionKey(errorDB)!==dataRevision;
+    DB=errorDB;
+    if(changed)dataRevision=dataRevisionKey(DB);
+    if(changed)render();
+    return {changed,rendered:changed};
+  }finally{
+    dataLoading=false;
+  }
+  const changed=dataRevisionKey(DB)!==dataRevision;
+  let rendered=false;
+  if(changed){
+    dataRevision=dataRevisionKey(DB);
+    // Le Plan de saisie, les backups et le PPT local ne dépendent pas des
+    // cellules Excel. Les réafficher à chaque synchro supprimait les images
+    // du DOM pendant un instant, d'où le clignotement.
+    if(selectionMissing || !isStableAssetView()){
+      render();
+      rendered=true;
+    }else{
+      renderPath();
+    }
+  }
+  return {changed,rendered};
+}
+qEl.addEventListener("input",()=>{state.q=qEl.value.trim().toLowerCase();render();});
+const hi=t=>{if(!state.q||!t)return t;const s=String(t),i=s.toLowerCase().indexOf(state.q);return i<0?s:s.slice(0,i)+"<mark>"+s.slice(i,i+state.q.length)+"</mark>"+s.slice(i+state.q.length);};
+const rowMatch=r=>!state.q||r.some(v=>String(v).toLowerCase().includes(state.q));
+const nf=new Intl.NumberFormat("fr-FR",{maximumFractionDigits:2});
+function escapeAttr(x){return String(x??"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function escapeHtml(x){return String(x??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function crumb(l,onclick,current){const c=document.createElement(onclick?"button":"span");c.className="crumb"+(current?" current":"");c.textContent=l;if(onclick)c.onclick=onclick;return c;}
+function renderPath(){pathEl.innerHTML="";
+  pathEl.appendChild(crumb("Path Forward",()=>{state.project=null;state.sub=null;state.choice=null;render();},!state.project));
+  if(state.project)pathEl.appendChild(crumb(state.project.label,()=>{state.sub=null;state.choice=null;render();},!state.sub));
+  if(state.sub)pathEl.appendChild(crumb(state.sub.name,()=>{state.choice=null;render();},!state.choice));
+  if(state.choice)pathEl.appendChild(crumb(state.choice==="plan"?"Plan de saisie":state.choice==="kpi"?"Tableaux KPI":state.choice==="backup"?"Backup files":"PathForward PPT",null,true));
+}
+
+function render(){
+  renderPath();
+  if(!DB){viewEl.innerHTML="";return;}
+  if(!DB.ok){viewEl.innerHTML=`<div class="notice"><b>Fichier Excel introuvable.</b><br>Chemin attendu : <code>${DB.excel||""}</code></div>`;return;}
+
+  /* niveau 1 : projets */
+  if(!state.project){
+    let cards="";
+    DB.projects.forEach(p=>{
+      const match=!state.q||p.label.toLowerCase().includes(state.q)||p.subs.some(s=>s.name.toLowerCase().includes(state.q)||s.rows.some(rowMatch));
+      if(!match)return;
+      const nRows=p.subs.reduce((a,s)=>a+s.rowCount,0);
+      cards+=`<div class="card" data-l="${encodeURIComponent(p.label)}" role="button" tabindex="0">
+        <div class="tag">Projet</div><h3>${hi(p.label)}</h3>
+        <div class="meta"><b>${p.subs.length}</b> sous-scopes · <b>${nRows}</b> lignes KPI</div></div>`;});
+    viewEl.innerHTML=`<h2 class="pagetitle">Projets</h2><div class="grid">${cards||'<p class="lede">Aucun résultat.</p>'}</div>`;
+    viewEl.querySelectorAll(".card").forEach(c=>{const p=DB.projects.find(x=>x.label===decodeURIComponent(c.dataset.l));const go=()=>{state.project=p;state.sub=null;state.choice=null;render();};c.onclick=go;c.onkeydown=e=>{if(e.key==="Enter")go();};});
+    return;
+  }
+
+  /* niveau 2 : sous-scopes */
+  const p=state.project;
+  if(!state.sub){
+    let cards="";
+    p.subs.forEach(s=>{const match=!state.q||s.name.toLowerCase().includes(state.q)||s.rows.some(rowMatch);if(!match)return;
+      cards+=`<div class="card" data-s="${encodeURIComponent(s.name)}" role="button" tabindex="0"><div class="tag">Sous-scope</div><h3>${hi(s.name)}</h3><div class="meta"><b>${s.rowCount}</b> ligne${s.rowCount>1?"s":""} KPI</div></div>`;});
+    viewEl.innerHTML=`<h2 class="pagetitle">${p.label}</h2><p class="lede">Choisissez un sous-scope.</p><div class="grid">${cards||'<p class="lede">Aucun sous-scope ne correspond.</p>'}</div>`;
+    viewEl.querySelectorAll(".card").forEach(c=>{const s=p.subs.find(x=>x.name===decodeURIComponent(c.dataset.s));const go=()=>{state.sub=s;state.choice=null;state.kpiFilters={};state.kpiColumns=null;state.sortCol=null;render();};c.onclick=go;c.onkeydown=e=>{if(e.key==="Enter")go();};});
+    return;
+  }
+
+  /* niveau 3 : 4 cartes */
+  if(!state.choice){
+    viewEl.innerHTML=`<h2 class="pagetitle">${state.sub.name}</h2><p class="lede">Que souhaitez-vous consulter pour ce sous-scope ?</p>
+      <div class="choices">
+        <div class="choice" onclick="state.choice='plan';render()"><div class="n">01</div><h3>Plan de saisie</h3><p>Visualiser l'image du plan de saisie.</p></div>
+        <div class="choice" onclick="state.choice='kpi';render()"><div class="n">02</div><h3>Tableaux KPI</h3><p>Consulter le tableau standardisé avec filtres type Excel, couleurs et export.</p></div>
+        <div class="choice" onclick="state.choice='backup';loadBackups()"><div class="n">03</div><h3>Backup files</h3><p>Voir, ouvrir, importer, télécharger ou supprimer les fichiers de sauvegarde.</p></div>
+        <div class="choice" onclick="state.choice='pathppt';render()"><div class="n">04</div><h3>PathForward PPT</h3><p>Ouvrir, importer, exporter, remplacer ou supprimer le PPT du sous-scope.</p></div>
+      </div>`;
+    return;
+  }
+  if(state.choice==="plan")return renderPlan();
+  if(state.choice==="kpi")return renderKPI();
+  if(state.choice==="backup")return renderBackup();
+  if(state.choice==="pathppt")return renderPathForwardPPT();
+}
+
+/* ---- Plan de saisie ---- */
+const PlanModule={
+  slides:[],
+  selectedIndex:1,
+  busy:false,
+  cacheKey:"",
+  requestSeq:0,
+  context(){
+    return {project:state.project?.label||"",sub:state.sub?.name||""};
+  },
+  isCurrent(context){
+    return !!(context&&state.choice==="plan"&&state.project?.label===context.project&&state.sub?.name===context.sub);
+  },
+  normalizedSub(value){
+    return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
+  },
+  isNoPlanSubscope(value){
+    return ["roe","wca"].includes(this.normalizedSub(value).replace(/_/g,""));
+  },
+  noPlanMessage(value){
+    return `Pas de Plan de saisie pour ${escapeHtml(value||"ce sous-projet")} : ROE et WCA sont rattachés à Morocco et ne possèdent aucun Plan de saisie dédié.`;
+  },
+  qs(extra={},context=null){
+    const selected=context||this.context();
+    return new URLSearchParams({
+      project:selected.project,
+      sub:selected.sub,
+      ...extra
+    }).toString();
+  },
+  setBusy(flag,msg=""){
+    this.busy=flag;
+    document.querySelectorAll("[data-plan-btn]").forEach(b=>b.disabled=flag);
+    if(msg)this.status(msg);
+  },
+  status(msg,type=""){
+    const el=document.getElementById("masterPlanInfo");
+    if(!el)return;
+    el.className="notice"+(type?` ${type}`:"");
+    el.innerHTML=msg;
+  },
+  render(){
+    // Annule logiquement toute réponse encore en vol pour un ancien scope.
+    this.requestSeq++;
+    this.slides=[];
+    this.selectedIndex=1;
+    const context=this.context();
+    if(this.isNoPlanSubscope(context.sub)){
+      viewEl.innerHTML=`<h2 class="pagetitle">Plan de saisie — ${escapeHtml(context.sub)}</h2>
+        <div class="filebar planbar"><div class="info">Sous-projet rattaché à Morocco.</div></div>
+        <div id="masterPlanInfo" class="notice"><b>${this.noPlanMessage(context.sub)}</b><br><small>Aucun PPT Teams, cache ou master n'est utilisé.</small></div>
+        <div id="selectedPlan" style="margin-top:14px"></div>
+        <div id="slideGallery"><div class="notice">Pas de Plan de saisie.</div></div>`;
+      return;
+    }
+    viewEl.innerHTML=`<h2 class="pagetitle">Plan de saisie — ${state.sub.name}</h2>
+      <div class="filebar planbar">
+        <div class="info">Mode sécurisé : PPT du sous-projet uniquement.</div>
+        <div class="plan-actions">
+          <button class="btn" data-plan-btn id="btnPlanOpen">Ouvrir PPT</button>
+          <button class="btn" data-plan-btn id="btnPlanEdit">Modifier plan sélectionné</button>
+          <button class="btn ghost" data-plan-btn id="btnPlanImportDetected" style="display:none">Importer les pages détectées</button>
+          <button class="btn ghost" data-plan-btn id="btnPlanRefresh">Actualiser preview</button>
+          <button class="btn ghost" data-plan-btn id="btnPlanRebuild">Reconstruire depuis master</button>
+          <button class="btn ghost" data-plan-btn id="btnPlanExport">Exporter PPT</button>
+          ${authOnly(isSuperAdmin(),`<button class="btn ghost" data-plan-btn id="btnPlanReplace">Remplacer master</button>
+          <input type="file" id="masterPlanFile" accept=".ppt,.pptx,.pptm" style="display:none">`)}
+        </div>
+      </div>
+      <div id="masterPlanInfo" class="notice">Chargement...</div>
+      <div id="selectedPlan" style="margin-top:14px"></div>
+      <div id="slideGallery"><p class="lede">Chargement...</p></div>`;
+
+    document.getElementById("btnPlanOpen").onclick=()=>this.open();
+    document.getElementById("btnPlanEdit").onclick=()=>this.editSelected();
+    document.getElementById("btnPlanImportDetected").onclick=()=>this.importDetected();
+    document.getElementById("btnPlanRefresh").onclick=()=>this.load(true,_waitingPlanEdit);
+    document.getElementById("btnPlanRebuild").onclick=()=>this.rebuild();
+    document.getElementById("btnPlanExport").onclick=()=>this.download();
+    const replaceButton=document.getElementById("btnPlanReplace");
+    const masterInput=document.getElementById("masterPlanFile");
+    if(replaceButton&&masterInput){
+      replaceButton.onclick=()=>masterInput.click();
+      masterInput.onchange=e=>{if(e.target.files[0])this.upload(e.target.files[0]);};
+    }
+
+    // Le premier clic sur Plan de saisie force une détection fraîche du
+    // dossier Teams/OneDrive et ne se contente jamais d'un ancien cache local.
+    this.load(true);
+  },
+  async get(endpoint,extra={},context=null){
+    const r=await fetch(`${endpoint}?${this.qs(extra,context)}`);
+    return await r.json();
+  },
+  async load(refresh=false, afterEdit=false){
+    const context=this.context();
+    if(this.isNoPlanSubscope(context.sub))return;
+    const requestId=++this.requestSeq;
+    const gallery=document.getElementById("slideGallery");
+    const selected=document.getElementById("selectedPlan");
+    if(!afterEdit){
+      if(gallery)gallery.innerHTML=`<p class="lede">${refresh?"Actualisation...":"Chargement..."}</p>`;
+      if(selected)selected.innerHTML="";
+    }
+    this.setBusy(true,afterEdit?"Mise à jour depuis le PPT sauvegardé...":refresh?"Actualisation des images/cache...":"Lecture cache...");
+    try{
+      const j=await this.get("/api/plan/master-slides",{
+        refresh:refresh?1:0,
+        afterEdit:afterEdit?1:0,
+        knownMtime:afterEdit&&_planOpenedMtime?_planOpenedMtime:""
+      },context);
+      // Une réponse d'un ancien écran (ex. Germany) ne peut jamais remplacer
+      // le Plan du sous-scope actuellement ouvert (ex. ROE/WCA).
+      if(requestId!==this.requestSeq||!this.isCurrent(context))return;
+      if(j.requestedProject!==undefined&&(j.requestedProject!==context.project||j.requestedSub!==context.sub))return;
+      if(!j.ok){
+        if(!afterEdit)this.slides=[];
+        this.status(`<b>${afterEdit?"Preview non actualisée":"Extraction impossible"}.</b><br>${escapeHtml(j.error||"")}<br><small>Section : ${escapeHtml(j.section||"")}</small>`,"error");
+        if(!afterEdit && gallery)gallery.innerHTML=`<div class="notice">Aucune preview.</div>`;
+        return;
+      }
+      this.slides=j.slides||[];
+      const detectedSlides=Array.isArray(j.detectedSlides)?j.detectedSlides:[];
+      const detectedNumbers=detectedSlides.map(s=>s.slideNo).filter(Boolean).join(", ");
+      const importButton=document.getElementById("btnPlanImportDetected");
+      if(importButton)importButton.style.display=j.sourceMode==="ppt"&&detectedSlides.length?"":"none";
+      if(afterEdit && j.unchanged){
+        this.status(`<b>Modification non détectée.</b><br>${escapeHtml(j.message||"Enregistrez le PPT puis revenez ici.")}`);
+        return;
+      }
+      if(afterEdit)_waitingPlanEdit=false;
+      this.cacheKey=encodeURIComponent(j.updated||Date.now());
+      this.selectedIndex=this.slides[0]?.index||1;
+      if(j.noPlan){
+        this.status(`<b>${escapeHtml(j.message||"Pas de Plan de saisie dédié pour All car c’est une consolidation globale.")}</b>`);
+        if(gallery)gallery.innerHTML=`<div class="notice">${escapeHtml(j.message||"")}</div>`;
+        return;
+      }
+      // Pour une source Teams filtrée, le clic sur la carte Plan de saisie
+      // déclenche directement l'import des seules pages détectées.
+      if(j.sourceMode==="ppt" && !this.slides.length && detectedSlides.length && !afterEdit){
+        await this.importDetected(context,requestId);
+        return;
+      }
+      const mode=afterEdit?"PPT sauvegardé":j.fromCache?"cache":"PowerPoint";
+      const sourceLabel=j.sourceMode==="images"?"images existantes":j.sourceMode==="master"?"master global validé":j.sourceMode==="ppt"?"PPT Teams/OneDrive détecté":j.sourceMode==="teams"?"PPT Teams/OneDrive importé":j.sourceMode==="powerpoint"?"PPT local sauvegardé":j.sourceMode==="none"?"aucun PPT Teams":mode;
+      const suffix=j.message?`<br><small>${escapeHtml(j.message)}</small>`:"";
+      const sourceLocation=j.sourceLocation?`<br><small><b>Dossier source :</b> ${escapeHtml(j.sourceLocation)}</small>`:"";
+      const detectedLabel=detectedSlides.length>1?"Pages PPT retenues":"Page PPT retenue";
+      const detectedInfo=detectedNumbers?` &nbsp; <b>${detectedLabel} :</b> n° ${escapeHtml(detectedNumbers)}`:"";
+      this.status(`<b>Section :</b> ${escapeHtml(j.section||"")} &nbsp; <b>Plage master :</b> ${j.firstSlide||""} → ${j.lastSlide||""} &nbsp; <b>Plans :</b> ${this.slides.length||detectedSlides.length} &nbsp; <b>Source :</b> ${sourceLabel}${detectedInfo} &nbsp; <b>MAJ :</b> ${escapeHtml(j.updated||"")}${sourceLocation}${suffix}`);
+      this.renderSelected();
+      if(j.sourceMode==="ppt" && !this.slides.length && gallery){
+        const importText=detectedNumbers?`<b>${detectedSlides.length} page PPT à importer.</b><br><br><b>Numéro sélectionné :</b> ${escapeHtml(detectedNumbers)}<br>Utilisez « Importer les pages détectées » pour créer la preview.`:"PPT Plan de saisie détecté.";
+        gallery.innerHTML=`<div class="notice">${importText}</div>`;
+      }else if(j.sourceMode==="none" && gallery){
+        gallery.innerHTML=`<div class="notice"><b>Pas de Plan de saisie pour ce sous-projet.</b><br>${escapeHtml(j.message||"Aucun PPT Teams/OneDrive détecté.")}<br><br>Ajoutez ou synchronisez un PPT dans le dossier Teams portant exactement le nom du sous-projet, puis cliquez sur « Actualiser preview ».</div>`;
+      }else{
+        this.renderGallery();
+      }
+    }catch(e){
+      if(requestId!==this.requestSeq||!this.isCurrent(context))return;
+      this.status(`<b>Erreur.</b><br>${escapeHtml(e.message||e)}`,"error");
+      if(!afterEdit && gallery)gallery.innerHTML=`<div class="notice">Erreur de chargement.</div>`;
+    }finally{
+      if(requestId===this.requestSeq&&this.isCurrent(context))this.setBusy(false);
+    }
+  },
+  renderSelected(){
+    const box=document.getElementById("selectedPlan");
+    const s=this.slides.find(x=>x.index===this.selectedIndex)||this.slides[0];
+    if(!box||!s){ if(box)box.innerHTML=""; return; }
+    const img=this.imageUrl(s);
+    box.innerHTML=`<div class="slidecard selected-slide">
+      <img loading="lazy" decoding="async" src="${img}" alt="${escapeAttr(s.title||('Plan '+s.index))}">
+      <div class="body">
+        <h3>${escapeHtml(s.title||('Plan '+s.index))}</h3>
+        <p>Page ${s.index} / ${s.total}</p>
+        <div class="bkactions">
+          <button class="btn" data-plan-btn onclick="PlanModule.edit(${s.pptSlideNo})">Modifier</button>
+          <a class="btn ghost" href="${img}" download>Exporter image</a>
+        </div>
+      </div>
+    </div>`;
+  },
+  renderGallery(){
+    const gallery=document.getElementById("slideGallery");
+    if(!gallery)return;
+    if(!this.slides.length){
+      gallery.innerHTML=`<div class="notice">Aucune slide détectée.</div>`;
+      return;
+    }
+    gallery.innerHTML=`<h3 style="font-family:'Archivo',sans-serif;font-size:16px;margin:10px 0;color:var(--green-dark)">Choisir un plan</h3>
+      <div class="slidegrid">`+
+      this.slides.map(s=>{
+        const img=this.imageUrl(s);
+        const active=s.index===this.selectedIndex?" active":"";
+        return `<div class="slidecard${active}">
+          <img loading="lazy" decoding="async" src="${img}" alt="${escapeAttr(s.title||('Plan '+s.index))}">
+          <div class="body">
+            <h3>${escapeHtml(s.title||('Plan '+s.index))}</h3>
+            <p>Page ${s.index} / ${s.total}</p>
+            <div class="bkactions">
+              <button class="btn" data-plan-btn onclick="PlanModule.select(${s.index})">Afficher</button>
+              <button class="btn ghost" data-plan-btn onclick="PlanModule.edit(${s.pptSlideNo})">Modifier</button>
+            </div>
+          </div>
+        </div>`;
+      }).join("")+`</div>`;
+  },
+  imageUrl(s){
+    return `/api/plan/master-slide-image?${this.qs({file:s.file})}&v=${this.cacheKey||"1"}`;
+  },
+  select(index){
+    this.selectedIndex=index;
+    this.renderSelected();
+    this.renderGallery();
+  },
+  selectedSlide(){
+    return this.slides.find(x=>x.index===this.selectedIndex)||this.slides[0]||null;
+  },
+  async open(){
+    this.setBusy(true,"Ouverture du PPT...");
+    try{
+      const j=await this.get("/api/plan/master-open");
+      if(!j.ok){alert("Ouverture impossible : "+(j.error||""));return;}
+      _waitingPlanEdit=true;
+      _planOpenedMtime=String(j.sectionMtime||"");
+      this.status("PPT ouvert : sous-projet uniquement.");
+    }finally{
+      this.setBusy(false);
+    }
+  },
+  async editSelected(){
+    const s=this.selectedSlide();
+    if(!s){alert("Aucun plan sélectionné.");return;}
+    return this.edit(s.pptSlideNo);
+  },
+  async edit(slideNo){
+    this.setBusy(true,"Ouverture de la slide...");
+    try{
+      const j=await this.get("/api/plan/master-edit-slide",{slide:slideNo});
+      if(!j.ok){alert("Ouverture impossible : "+(j.error||""));return;}
+      _waitingPlanEdit=true;
+      _planOpenedMtime=String(j.sectionMtime||"");
+      this.status("PPT sécurisé ouvert. Sauvegarder puis revenir ici.");
+    }finally{
+      this.setBusy(false);
+    }
+  },
+  async rebuild(confirmFirst=true){
+    if(confirmFirst && !confirm("Reconstruire le PPT de ce sous-projet depuis le master ?"))return;
+    this.setBusy(true,"Reconstruction...");
+    try{
+      const j=await this.get("/api/plan/master-rebuild");
+      if(!j.ok){alert("Reconstruction impossible : "+(j.error||""));return;}
+      this.slides=j.slides||[];
+      this.selectedIndex=this.slides[0]?.index||1;
+      this.status(`<b>Reconstruit.</b> ${escapeHtml(j.section||"")} — ${this.slides.length} plan(s).`);
+      this.renderSelected();
+      this.renderGallery();
+    }finally{
+      this.setBusy(false);
+    }
+  },
+  async importDetected(fixedContext=null,parentRequestId=null){
+    const context=fixedContext||this.context();
+    const requestId=parentRequestId??++this.requestSeq;
+    this.setBusy(true,"Import des pages détectées...");
+    try{
+      const j=await this.get("/api/plan/import-detected",{},context);
+      if(requestId!==this.requestSeq||!this.isCurrent(context))return;
+      if(j.requestedProject!==undefined&&(j.requestedProject!==context.project||j.requestedSub!==context.sub))return;
+      if(!j.ok){alert("Import impossible : "+(j.error||""));return;}
+      this.slides=j.slides||[];
+      this.cacheKey=encodeURIComponent(j.updated||Date.now());
+      this.selectedIndex=this.slides[0]?.index||1;
+      const importButton=document.getElementById("btnPlanImportDetected");
+      if(importButton)importButton.style.display="none";
+      const sourceLocation=j.sourceLocation?`<br><small><b>Dossier Teams :</b> ${escapeHtml(j.sourceLocation)}</small>`:"";
+      this.status(`<b>Import Teams terminé.</b> ${escapeHtml(j.message||"")}${sourceLocation}`);
+      this.renderSelected();
+      this.renderGallery();
+    }catch(e){
+      if(requestId!==this.requestSeq||!this.isCurrent(context))return;
+      this.status(`<b>Import impossible.</b><br>${escapeHtml(e.message||e)}`,"error");
+    }finally{
+      if(requestId===this.requestSeq&&this.isCurrent(context))this.setBusy(false);
+    }
+  },
+  download(){
+    window.location.href=`/api/plan/master-download?${this.qs()}`;
+  },
+  async upload(file){
+    if(![".ppt",".pptx",".pptm"].some(e=>file.name.toLowerCase().endsWith(e))){
+      alert("Choisir un fichier .ppt, .pptx ou .pptm.");
+      return;
+    }
+    if(!confirm("Remplacer le master Plan de saisie ?"))return;
+    this.setBusy(true,"Remplacement du master...");
+    try{
+      const fd=new FormData();
+      fd.append("file",file);
+      const r=await fetch("/api/plan/master-upload",{method:"POST",body:fd});
+      const j=await r.json();
+      if(!j.ok){alert("Remplacement impossible : "+(j.error||""));return;}
+      const inp=document.getElementById("masterPlanFile"); if(inp)inp.value="";
+      await this.rebuild(false);
+    }finally{
+      this.setBusy(false);
+    }
+  }
+};
+let _waitingPlanEdit=false;
+let _planOpenedMtime="";
+let _planFocusTimer=null;
+window.addEventListener("focus",()=>{
+  if(_waitingPlanEdit && state.choice==="plan" && !_planFocusTimer){
+    // Un retour depuis PowerPoint ne doit déclencher qu'une seule tentative
+    // d'actualisation. Sans ce verrou, chaque changement de focus pouvait
+    // recharger la vue Plan plusieurs fois.
+    _waitingPlanEdit=false;
+    _planFocusTimer=setTimeout(()=>{
+      _planFocusTimer=null;
+      PlanModule.load(true,true);
+    },1200);
+  }
+});
+function renderPlan(){PlanModule.render();}
+function downloadCurrentPlanPPT(){PlanModule.download();}
+function openPlanSection(){return PlanModule.open();}
+function showSelectedPlan(i){return PlanModule.select(i);}
+function loadPlanSlides(refresh){return PlanModule.load(refresh);}
+function editPlanSlide(slideNo){return PlanModule.edit(slideNo);}
+function uploadMasterPlanPPT(file){return PlanModule.upload(file);}
+
+/* ---- Tableaux KPI ---- */
+function kpiDefaultColumns(){
+  const headers=state.sub?.headers||[], result=[];
+  const add=pattern=>{const index=headers.findIndex((header,i)=>!result.includes(i)&&pattern.test(String(header||"")));if(index>=0)result.push(index);};
+  add(/name[\s_-]*of[\s_-]*project/i);
+  add(/main[\s_-]*target/i);
+  add(/^\s*kpi\b/i);
+  return result.length?result:headers.map((_,i)=>i).slice(0,3);
+}
+function kpiVisibleColumns(){
+  const headers=state.sub?.headers||[], all=headers.map((_,i)=>i);
+  if(!Array.isArray(state.kpiColumns))return kpiDefaultColumns();
+  const selected=[...new Set(state.kpiColumns.map(Number).filter(i=>all.includes(i)))];
+  return selected.length?selected:kpiDefaultColumns();
+}
+function toggleKpiColumn(i){
+  const visible=new Set(kpiVisibleColumns()), index=Number(i);
+  if(visible.has(index)){if(visible.size<=1)return;visible.delete(index);if(state.sortCol===index)state.sortCol=null;}
+  else visible.add(index);
+  state.kpiColumns=(state.sub?.headers||[]).map((_,col)=>col).filter(col=>visible.has(col));
+  renderKPI();
+}
+function resetKpiColumns(){state.kpiColumns=null;renderKPI();}
+function kpiFilterSelect(i){
+  const header=String(state.sub?.headers?.[i]||`Colonne ${Number(i)+1}`), val=(state.kpiFilters||{})[i]||"", opts=filterOptions(i);
+  return `<select class="filterselect" aria-label="Filtrer ${escapeAttr(header)}" onchange="setKpiFilter(${Number(i)},this.value)" onclick="event.stopPropagation()"><option value="">Tous</option>${opts.map(o=>`<option value="${escapeAttr(o)}" ${o===val?"selected":""}>${escapeHtml(String(o).slice(0,60))}</option>`).join("")}</select>`;
+}
+function kpiFilterPass(row){
+  const filters=state.kpiFilters||{};
+  return Object.keys(filters).every(i=>!filters[i] || String(row[Number(i)]??"")===String(filters[i]));
+}
+function kpiRowEntries(){
+  const s=state.sub;
+  let rows=s.rows.map((row,index)=>({row,index})).filter(item=>rowMatch(item.row)&&kpiFilterPass(item.row));
+  if(state.sortCol!=null){const i=state.sortCol,d=state.sortDir;
+    rows=[...rows].sort((a,b)=>{const x=a.row[i]??"",y=b.row[i]??"";const nx=parseFloat(String(x).replace(",",".").replace(/[^\d.\-]/g,"")),ny=parseFloat(String(y).replace(",",".").replace(/[^\d.\-]/g,""));
+      if(!isNaN(nx)&&!isNaN(ny))return (nx-ny)*d;return String(x).localeCompare(String(y),"fr")*d;});}
+  return rows;
+}
+function kpiRows(){return kpiRowEntries().map(item=>item.row);}
+function filterOptions(col){
+  const s=state.sub;
+  const vals=[...new Set(s.rows.map(r=>String(r[col]??"").trim()).filter(v=>v))].sort((a,b)=>a.localeCompare(b,"fr"));
+  return vals.slice(0,180);
+}
+function setKpiFilter(i,val){state.kpiFilters=state.kpiFilters||{};state.kpiFilters[i]=val;const index=Number(i);if(val&&!kpiVisibleColumns().includes(index)){state.kpiColumns=[...kpiVisibleColumns(),index];}renderKPI();}
+function clearKpiFilters(){state.kpiFilters={};renderKPI();}
+function cellClass(h,v){
+  const H=String(h||"").toLowerCase(), V=String(v||"");
+  let cls=[];
+  if(H.includes("kpi"))cls.push("col-kpi");
+  if(H.includes("action"))cls.push("col-actions");
+  if(H.includes("target")||H.includes("projet"))cls.push("col-target");
+  if(H.includes("plan"))cls.push("col-plan");
+  if(H.includes("forecast")||H.includes("fcst"))cls.push("col-forecast");
+  if(H.includes("ytd"))cls.push("col-ytd");
+  if(H.includes("kpi")||H.includes("action")||H.includes("forecast")||H.includes("plan"))cls.push("cell-important");
+  const n=parseFloat(V.replace(",",".").replace(/[^\d.\-]/g,""));
+  if(!isNaN(n)&&V.trim()){ if(n<0)cls.push("num-neg"); else if(n>0)cls.push("num-pos"); }
+  return cls.join(" ");
+}
+function pathForwardPptBox(){
+  return `<div class="pptbox">
+    <h3>PathForward PPT</h3>
+    <p>Le PPT est ouvert depuis une copie enregistrée dans la plateforme. Si l’utilisateur modifie puis sauvegarde dans PowerPoint, les changements restent dans la plateforme.</p>
+    <div class="bkactions">
+      <button class="btn" onclick="openPathForwardPPT()">Ouvrir / modifier PPT</button>
+      <a class="btn ghost" href="/api/pathforward/download?project=${encodeURIComponent(state.project.label)}&sub=${encodeURIComponent(state.sub.name)}">Exporter PPT</a>
+      <label class="btn ghost">Importer / remplacer PPT<input type="file" id="pathforwardFile" accept=".ppt,.pptx,.pptm" style="display:none"></label>
+      <button class="btn danger" onclick="deletePathForwardPPT()">Supprimer PPT plateforme</button>
+    </div>
+  </div>`;
+}
+async function renderPathForwardPPT(){
+  viewEl.innerHTML=`<h2 class="pagetitle">PathForward PPT — ${state.sub.name}</h2>
+    ${pathForwardPptBox()}
+    <div id="pathPptInfo" class="notice">Chargement des informations PPT...</div>`;
+  await refreshPathForwardPPTInfo();
+}
+async function refreshPathForwardPPTInfo(){
+  const box=document.getElementById("pathPptInfo"); if(!box)return;
+  try{
+    const r=await fetch(`/api/pathforward/list?project=${encodeURIComponent(state.project.label)}&sub=${encodeURIComponent(state.sub.name)}`);
+    const j=await r.json();
+    const items=j.items||[];
+    let html="";
+    if(j.hasPlatform){
+      html+=`<b>Statut :</b> copie PPT enregistrée dans la plateforme.<br>`;
+    }else if(j.hasSource){
+      html+=`<b>Statut :</b> PPT source disponible. Au premier clic, une copie sera créée dans la plateforme.<br>`;
+    }else{
+      html+=`<b>Statut :</b> aucun PPT source détecté. Importez un fichier .pptx.<br>`;
+    }
+    if(items.length){
+      html+=`<br><table class="bktable"><thead><tr><th>PowerPoint plateforme</th><th>Taille</th><th>Modifié</th></tr></thead><tbody>`+
+        items.map(f=>`<tr><td>${f.name}</td><td>${(f.size/1024).toFixed(0)} Ko</td><td>${f.modified}</td></tr>`).join("")+
+        `</tbody></table>`;
+    }
+    box.innerHTML=html;
+  }catch(e){
+    box.innerHTML=`<b>Impossible de charger les informations PPT.</b>`;
+  }
+}
+function renderKPI(){
+  const s=state.sub, k=s.kpi;
+  const entries=kpiRowEntries(), rows=entries.map(item=>item.row);
+  const visibleCols=kpiVisibleColumns();
+  const activeFilters=Object.values(state.kpiFilters||{}).filter(Boolean).length;
+  const columnChips=s.headers.map((h,i)=>`<button class="kpi-chip ${visibleCols.includes(i)?"active":""}" onclick="toggleKpiColumn(${i})" title="${escapeAttr(visibleCols.includes(i)?"Masquer cette colonne":"Afficher cette colonne")}">${escapeHtml(String(h||`Colonne ${i+1}`))}</button>`).join("");
+  const advancedFilters=s.headers.map((h,i)=>`<div class="kpi-filter-control"><label title="${escapeAttr(String(h||`Colonne ${i+1}`))}">${escapeHtml(String(h||`Colonne ${i+1}`))}</label>${kpiFilterSelect(i)}</div>`).join("");
+  let totals="";Object.keys(k.totals||{}).forEach(c=>{totals+=`<div class="stat"><div class="v" style="font-size:15px;padding-top:3px">${nf.format(k.totals[c])}</div><div class="l">Σ ${c}</div></div>`;});
+  let html=`<div class="filebar"><div class="info">Onglet <b>${s.name}</b>${state.q?` · recherche « <b>${state.q}</b> »`:""}${activeFilters?` · <b>${activeFilters}</b> filtre(s) Excel`:""} (${rows.length}/${s.rowCount})</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn ghost" onclick="clearKpiFilters()">Effacer filtres</button>
+      <button class="btn ghost" onclick="exportCur()">Exporter CSV</button>
+      ${authOnly(isAdmin(),`<button class="btn" onclick="fetch('/api/excel/open')">Ouvrir Excel</button>
+      <a class="btn ghost" href="/api/excel/download">Télécharger Excel</a>`)}</div></div>
+    <div class="stats"><div class="stat"><div class="v">${k.kpiCount}</div><div class="l">Lignes KPI</div></div>
+      <div class="stat"><div class="v">${k.fillRate}%</div><div class="l">Remplissage</div></div>
+      <div class="stat"><div class="v" style="font-size:13px;padding-top:4px">${(k.responsables||[]).slice(0,2).join(", ")||"—"}</div><div class="l">Responsable</div></div>
+      ${totals}</div>`;
+  html+=`<section class="kpi-toolbar" aria-label="Configuration du tableau KPI">
+    <div class="kpi-toolbar-head"><div><div class="kpi-toolbar-title">Vue du tableau</div><div class="kpi-toolbar-note">Par défaut : Name Of Project, Main Target et KPI. Cliquez sur une pastille pour afficher ou masquer une autre colonne.</div></div><span class="kpi-col-count">${visibleCols.length} / ${s.headers.length} colonnes visibles</span></div>
+    <div class="kpi-chips">${columnChips}</div>
+    <details class="kpi-filterbox"><summary>Filtres avancés · ${activeFilters?`${activeFilters} actif(s)`:`aucun actif`}</summary><div class="kpi-filter-grid">${advancedFilters}</div></details>
+  </section>`;
+  if(s.rowCount===0){html+=`<div class="notice">Aucune ligne dans cet onglet.</div>`;}
+  else{
+    html+=`<div class="tablewrap kpitable"><table><thead><tr>${visibleCols.map(i=>{const h=s.headers[i],ar=state.sortCol===i?(state.sortDir>0?" ▲":" ▼"):"";return `<th onclick="sortBy(${i})">${escapeHtml(String(h||""))}${ar}</th>`;}).join("")}</tr>`;
+    html+=`<tr class="filterrow">${visibleCols.map(i=>`<th>${kpiFilterSelect(i)}</th>`).join("")}</tr></thead><tbody>`;
+    entries.forEach(item=>{const r=item.row;html+="<tr>"+visibleCols.map(i=>`<td class="${cellClass(s.headers[i],r[i])}">${hi(r[i])}</td>`).join("")+"</tr>";});
+    if(!rows.length)html+=`<tr><td colspan="${visibleCols.length}" style="text-align:center;padding:24px;color:#5A6258">Aucune ligne ne correspond.</td></tr>`;
+    html+="</tbody></table></div>";
+  }
+  viewEl.innerHTML=`<h2 class="pagetitle">Tableaux KPI — ${s.name}</h2>`+html;
+  window._cur={name:(state.project.label+"_"+s.name).replace(/\W+/g,"_"),headers:visibleCols.map(i=>s.headers[i]),rows:rows.map(row=>visibleCols.map(i=>row[i]))};
+}
+function kpiBackupDescriptor(row,rowIndex){
+  const headers=state.sub.headers||[];
+  const kpiIndex=headers.findIndex(h=>/(^|\b)(kpi|indicator|metric|action)(\b|$)/i.test(String(h)));
+  const periodIndex=headers.findIndex(h=>/(date|period|month|year)/i.test(String(h)));
+  return {
+    rowIndex,
+    kpi:String((kpiIndex>=0?row[kpiIndex]:"")||`Ligne ${rowIndex+1}`),
+    period:String((periodIndex>=0?row[periodIndex]:"")||"Non précisée")
+  };
+}
+async function openKpiBackupLink(rowIndex){
+  const panel=document.getElementById("kpiBackupPanel");
+  if(!panel)return;
+  const row=state.sub.rows[rowIndex]||[];
+  const context=kpiBackupDescriptor(row,rowIndex);
+  window._kpiBackupContext={...context,files:[]};
+  panel.style.display="block";
+  panel.innerHTML=`<h3>Sources backup — ${escapeHtml(context.kpi)}</h3><p>Chargement des backups liés...</p>`;
+  panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+  try{
+    const base=`project=${encodeURIComponent(state.project.label)}&sub=${encodeURIComponent(state.sub.name)}`;
+    const [br,lr]=await Promise.all([
+      fetch(`/api/backups?${base}`),
+      fetch(`/api/backup/links?${base}&kpi=${encodeURIComponent(context.kpi)}&period=${encodeURIComponent(context.period)}`)
+    ]);
+    const backups=await br.json(), links=await lr.json();
+    const files=[], seen=new Set();
+    [...(backups.source||[]).map(f=>({...f,scope:"source"})),...(backups.platform||[]).map(f=>({...f,scope:"platform"}))].forEach(file=>{
+      const key=`${file.scope}|${file.name}`;
+      if(!seen.has(key)){seen.add(key);files.push(file);}
+    });
+    window._kpiBackupContext.files=files;
+    const options=files.map((file,index)=>`<option value="${index}">${escapeHtml(file.name)} — ${file.scope==="source"?"source Teams":"plateforme"}</option>`).join("");
+    const existing=(links.items||[]).map(link=>{
+      const qp=`project=${encodeURIComponent(state.project.label)}&sub=${encodeURIComponent(state.sub.name)}&name=${encodeURIComponent(link.name)}&scope=${encodeURIComponent(link.scope)}`;
+      return `<li><a href="/api/backup/download?${qp}">${escapeHtml(link.name)}</a> <small>(${escapeHtml(link.scope)})</small> <button class="btn danger" onclick='unlinkKpiBackup(${jsArg(link.id)},${rowIndex})'>Retirer</button></li>`;
+    }).join("");
+    panel.innerHTML=`<h3>Sources backup — ${escapeHtml(context.kpi)}</h3>
+      <p>Ligne KPI : <b>${rowIndex+1}</b> · Période : <b>${escapeHtml(context.period)}</b>. Un clic sur « Voir / lier » permet de retrouver le fichier source du chiffre.</p>
+      <div class="bkactions"><select id="kpiBackupFile" class="filterselect" style="max-width:420px" ${files.length?"":"disabled"}><option value="">Choisir un backup</option>${options}</select>
+      <input id="kpiBackupPeriod" class="filterselect" style="max-width:190px" value="${escapeAttr(context.period)}" aria-label="Période">
+      <button class="btn" onclick="saveKpiBackupLink()" ${files.length?"":"disabled"}>Lier le backup</button></div>
+      ${existing?`<h4 style="font-family:'Archivo',sans-serif;font-size:13px;margin:14px 0 6px;color:var(--green-dark)">Liens existants</h4><ul>${existing}</ul>`:"<p style=\"margin-top:12px;color:#5A6258\">Aucun backup lié à cette ligne.</p>"}`;
+  }catch(error){
+    panel.innerHTML=`<h3>Sources backup</h3><div class="notice"><b>Impossible de charger les liens.</b><br>${escapeHtml(error.message||error)}</div>`;
+  }
+}
+async function saveKpiBackupLink(){
+  const context=window._kpiBackupContext;if(!context)return;
+  const select=document.getElementById("kpiBackupFile"), periodInput=document.getElementById("kpiBackupPeriod");
+  const file=context.files[Number(select?.value)];
+  if(!file){alert("Choisissez un backup à lier.");return;}
+  const r=await fetch("/api/backup/link",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+    project:state.project.label,sub:state.sub.name,kpi:context.kpi,period:periodInput?.value||context.period,
+    name:file.name,scope:file.scope,rowIndex:context.rowIndex
+  })});
+  const j=await r.json();if(!j.ok){alert("Lien impossible : "+(j.error||""));return;}
+  await openKpiBackupLink(context.rowIndex);
+}
+async function unlinkKpiBackup(id,rowIndex){
+  const r=await fetch("/api/backup/unlink",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
+  const j=await r.json();if(!j.ok)alert("Suppression du lien impossible : "+(j.error||""));
+  await openKpiBackupLink(rowIndex);
+}
+async function openPathForwardPPT(){
+  const r=await fetch(`/api/pathforward/open?project=${encodeURIComponent(state.project.label)}&sub=${encodeURIComponent(state.sub.name)}`);
+  const j=await r.json();
+  if(!j.ok){alert("Ouverture impossible : "+(j.error||""));return;}
+}
+async function uploadPathForwardPPT(file){
+  if(![".ppt",".pptx",".pptm"].some(e=>file.name.toLowerCase().endsWith(e))){alert("Choisissez un fichier PowerPoint .ppt, .pptx ou .pptm.");return;}
+  const fd=new FormData();
+  fd.append("project",state.project.label);fd.append("sub",state.sub.name);fd.append("replace","1");fd.append("file",file);
+  const r=await fetch("/api/pathforward/upload",{method:"POST",body:fd});
+  const j=await r.json();
+  if(!j.ok){alert("Import impossible : "+(j.error||""));return;}
+  alert("PPT PathForward enregistré dans la plateforme.");
+  if(state.choice==="pathppt") renderPathForwardPPT();
+}
+async function deletePathForwardPPT(){
+  if(!confirm("Supprimer le PPT PathForward enregistré dans la plateforme ? Le fichier source ne sera pas supprimé."))return;
+  const r=await fetch("/api/pathforward/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({project:state.project.label,sub:state.sub.name})});
+  const j=await r.json();
+  if(!j.ok){alert("Suppression impossible : "+(j.error||""));return;}
+  alert("PPT plateforme supprimé.");
+  if(state.choice==="pathppt") renderPathForwardPPT();
+}
+function sortBy(i){if(state.sortCol===i)state.sortDir*=-1;else{state.sortCol=i;state.sortDir=1;}render();}
+function exportCur(){if(!window._cur)return;const {name,headers,rows}=window._cur;const esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const csv=[headers.map(esc).join(";"),...rows.map(r=>r.map(esc).join(";"))].join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));a.download=name+".csv";a.click();}
+
+/* ---- Backup files ---- */
+const UPLOAD_EXT=[".xlsx",".xls",".xlsm",".pptx",".pptm",".ppt"];
+function jsArg(value){return JSON.stringify(String(value??""))
+  .replace(/</g,"\\u003c").replace(/>/g,"\\u003e").replace(/&/g,"\\u0026").replace(/'/g,"\\u0027");}
+function backupTable(files,pr,sb,scope,readOnly){
+  if(!files.length)return "";
+  return `<table class="bktable"><thead><tr><th>Fichier</th><th>Emplacement</th><th>Taille</th><th>Modifié</th><th>Actions</th></tr></thead><tbody>`+
+    files.map(f=>{const qp=`project=${encodeURIComponent(pr)}&sub=${encodeURIComponent(sb)}&name=${encodeURIComponent(f.name)}&scope=${scope}`;
+      const version=f.version?`<small style="color:#5A6258"> · v${f.version}${f.latest?" · dernière":""}</small>`:"";
+      const location=f.location||(scope==="source"?`Teams / OneDrive / ${pr} / ${sb}`:scope==="trash"?`Corbeille / backup / ${pr} / ${sb}`:`Plateforme / backup / ${pr} / ${sb}`);
+      const restore=scope==="trash"?`<button class="btn ghost" onclick='restoreBackup(${jsArg(f.name)},${jsArg(sb)})'>Restaurer</button>`:"";
+      const remove=readOnly||scope==="trash"?"":`<button class="btn danger" onclick='delBackup(${jsArg(f.name)},${jsArg(sb)})'>Supprimer</button>`;
+      return `<tr><td>${escapeHtml(f.name)}${version}</td><td><small>${escapeHtml(location)}</small></td><td>${(f.size/1024).toFixed(0)} Ko</td><td>${escapeHtml(f.modified||"")}</td>
+      <td class="bkactions">
+        <button class="btn ghost" onclick='openBackup(${jsArg(f.name)},${jsArg(scope)},${jsArg(sb)})'>Ouvrir</button>
+        <a class="btn ghost" href="/api/backup/download?${qp}">Télécharger</a>
+        ${restore}${remove}
+      </td></tr>`;}).join("")+`</tbody></table>`;
+}
+function backupGroupsTable(groups,pr,sb,scope,readOnly){
+  if(!groups||!groups.length)return "";
+  return groups.map(g=>`<details class="bkgroup" open>
+    <summary>${escapeHtml(g.name||"")} <span>${g.versionCount||1} version${(g.versionCount||1)>1?"s":""}</span></summary>
+    ${backupTable(g.versions||[],pr,sb,scope,readOnly)}
+  </details>`).join("");
+}
+function completenessTable(items){
+  if(!items||!items.length)return `<div class="notice">Aucun sous-scope KPI trouvé pour ce projet.</div>`;
+  return `<table class="bktable"><thead><tr><th>Sous-scope</th><th>Dernier backup</th><th>Fichiers</th><th>Dernière mise à jour KPI</th><th>État</th></tr></thead><tbody>`+
+    items.map(item=>{const status=["ok","stale","missing","unknown"].includes(item.status)?item.status:"unknown";
+      return `<tr><td>${escapeHtml(item.sub||"")}</td><td>${escapeHtml(item.lastBackup||"—")}</td><td>${item.backupCount||0}</td><td>${escapeHtml(item.lastKpiUpdate||"—")}</td><td><span class="bkstatus ${status}">${escapeHtml(item.statusLabel||status)}</span></td></tr>`;}).join("")+
+    `</tbody></table>`;
+}
+function backupProjectOverview(items,pr,currentSub){
+  if(!items||!items.length)return `<div class="notice">Aucun sous-scope Excel trouvé pour ce projet.</div>`;
+  return `<div class="bk-overview">`+items.map(item=>{
+    const sub=String(item.sub||"");
+    const source=item.source||[], platform=item.platform||[], trash=item.trash||[];
+    const total=source.length+platform.length;
+    const c=item.completeness||{};
+    const status=["ok","stale","missing","unknown"].includes(c.status)?c.status:"unknown";
+    let inner=`<div style="padding:0 14px 14px">`;
+    inner+=`<div class="bk-completeness" style="margin:8px 0 12px"><span class="bkstatus ${status}">${escapeHtml(c.statusLabel||status)}</span>`+
+      ` <span style="font-size:12px;color:#5A6258">${total} fichier(s) · dernier dépôt : ${escapeHtml(c.lastBackup||"—")}</span></div>`;
+    inner+=`<h5 style="font-family:'Archivo',sans-serif;font-size:12px;color:var(--green-dark);margin:8px 0 6px">Teams / OneDrive</h5>`;
+    inner+=item.sourceGroups?.length?backupGroupsTable(item.sourceGroups,pr,sub,"source",true):`<div class="notice">Aucun backup Teams/OneDrive détecté pour ce sous-projet.</div>`;
+    inner+=`<h5 style="font-family:'Archivo',sans-serif;font-size:12px;color:var(--green-dark);margin:16px 0 6px">Plateforme</h5>`;
+    inner+=item.platformGroups?.length?backupGroupsTable(item.platformGroups,pr,sub,"platform",false):`<div class="notice">Aucun backup ajouté dans la plateforme.</div>`;
+    if(trash.length){inner+=`<h5 style="font-family:'Archivo',sans-serif;font-size:12px;color:var(--green-dark);margin:16px 0 6px">Corbeille</h5>`+backupGroupsTable(item.trashGroups||[],pr,sub,"trash",true);}
+    inner+=`</div>`;
+    return `<details class="bkgroup" ${sub===currentSub?"open":""}><summary>${escapeHtml(sub)} <span>${total} backup(s)${trash.length?` · ${trash.length} dans la corbeille`:""}</span></summary>${inner}</details>`;
+  }).join("")+`</div>`;
+}
+async function loadBackups(){render();await refreshBackups(true);}
+async function refreshBackups(force=false){
+  const pr=state.project.label, sb=state.sub.name;
+  const box=document.getElementById("bkbox");if(!box)return;
+  try{
+    const query=`project=${encodeURIComponent(pr)}&sub=${encodeURIComponent(sb)}${force?"&refresh=1":""}`;
+    const j=await (await fetch(`/api/backups?${query}`)).json();
+    if(!j.ok)throw new Error(j.error||"Lecture impossible");
+    const src=j.source||[], plat=j.platform||[];
+    let html="";
+    html+=`<p class="lede">Backups du sous-projet sélectionné uniquement : <b>${escapeHtml(sb)}</b>.</p>`;
+    html+=`<h5 style="font-family:'Archivo',sans-serif;font-size:12px;color:var(--green-dark);margin:6px 0 8px">Teams / OneDrive</h5>`;
+    html+=j.sourceGroups?.length?backupGroupsTable(j.sourceGroups,pr,sb,"source",true):(src.length?backupTable(src,pr,sb,"source",true):`<div class="notice">Aucun backup source détecté pour ce sous-projet.</div>`);
+    html+=`<h5 style="font-family:'Archivo',sans-serif;font-size:12px;color:var(--green-dark);margin:20px 0 8px">Plateforme</h5>`;
+    html+=j.platformGroups?.length?backupGroupsTable(j.platformGroups,pr,sb,"platform",false):(plat.length?backupTable(plat,pr,sb,"platform",false):`<div class="notice">Aucun fichier ajouté pour le moment.</div>`);
+    html+=`<div class="notice" style="margin-top:20px">Les backups supprimés de ce sous-projet sont masqués car ils correspondent à des essais. Utilisez « Vider la corbeille » pour les supprimer définitivement.</div>`;
+    box.innerHTML=html;
+  }catch(e){box.innerHTML=`<div class="notice"><b>Erreur de lecture des backups.</b></div>`;}
+}
+function renderBackup(){
+  viewEl.innerHTML=`<h2 class="pagetitle">Backup files — ${state.sub.name}</h2>
+    <div class="createbox">
+      <h3>Créer un nouveau backup</h3>
+      <p>Choisissez Excel ou PowerPoint. Le fichier est créé dans la plateforme puis ouvert automatiquement. Après modification, il reste sauvegardé dans la plateforme.</p>
+      <div class="bkactions">
+        <button class="btn" onclick="createBackup('excel')">Créer par Excel</button>
+        <button class="btn ghost" onclick="createBackup('ppt')">Créer par PowerPoint</button>
+        <button class="btn ghost" onclick="refreshBackups(true)">Actualiser OneDrive / Teams</button>
+        ${authOnly(isSuperAdmin(),`<button class="btn ghost" onclick="organizeBackups()">Ranger les backups plateforme</button>`)}
+        ${authOnly(isAdmin(),`<button class="btn danger" onclick="emptyTrash()">Vider la corbeille</button>`)}
+      </div>
+      <p style="margin-top:12px">Les fichiers Teams/OneDrive restent en lecture seule. Le rangement concerne uniquement les anciens fichiers de la plateforme et les place dans <code>backup / Projet / Sous-scope</code>.</p>
+    </div>
+    <div id="bkbox"><p class="lede">Chargement</p></div>
+    <div class="dropzone" id="drop">Glissez un fichier Excel ou PowerPoint ici, ou <label style="color:var(--green);cursor:pointer;text-decoration:underline">parcourez<input type="file" id="bkfile" accept=".xlsx,.xls,.xlsm,.pptx,.pptm,.ppt" style="display:none"></label> pour l'ajouter. Le fichier est enregistré dans la plateforme.</div>`;
+  const drop=document.getElementById("drop"),inp=document.getElementById("bkfile");
+  inp.addEventListener("change",()=>{if(inp.files[0])uploadBackup(inp.files[0]);});
+  ["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("drag");}));
+  ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("drag");}));
+  drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("drag");if(e.dataTransfer.files[0])uploadBackup(e.dataTransfer.files[0]);});
+}
+async function createBackup(kind){
+  const label = kind==="excel" ? "Excel" : "PowerPoint";
+  if(!confirm("Créer un nouveau backup "+label+" pour « "+state.sub.name+" » ?"))return;
+  const r=await fetch("/api/backup/create",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({project:state.project.label,sub:state.sub.name,kind})});
+  const j=await r.json();
+  if(!j.ok){alert("Création impossible : "+(j.error||""));return;}
+  alert(j.message||"Backup créé.");
+  await refreshBackups(true);
+}
+function extOk(name){const l=name.toLowerCase();return UPLOAD_EXT.some(e=>l.endsWith(e));}
+async function uploadBackup(file){
+  if(!extOk(file.name)){alert("Seuls les fichiers Excel (.xlsx, .xls) ou PowerPoint (.pptx, .pptm, .ppt) sont acceptés.");return;}
+  const fd=new FormData();fd.append("project",state.project.label);fd.append("sub",state.sub.name);fd.append("file",file);
+  const r=await fetch("/api/backup/upload",{method:"POST",body:fd});const j=await r.json();
+  if(!j.ok){alert("Import impossible : "+(j.error||""));return;}
+  await refreshBackups(true);
+}
+async function organizeBackups(){
+  if(!confirm("Ranger les anciens backups de la plateforme dans le bon Projet / Sous-scope ? Les fichiers Teams/OneDrive ne seront pas déplacés."))return;
+  const r=await fetch("/api/backup/organize",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({})});
+  const j=await r.json();
+  if(!j.ok){alert("Rangement impossible : "+(j.error||""));return;}
+  let message=j.message||"Rangement terminé.";
+  if((j.unresolved||[]).length)message+=`\n\n${j.unresolved.length} fichier(s) restent à vérifier manuellement.`;
+  alert(message);
+  await refreshBackups(true);
+}
+async function emptyTrash(){
+  if(!confirm("Supprimer définitivement les backups de test présents dans la corbeille de « "+state.sub.name+" » ?"))return;
+  const r=await fetch("/api/backup/trash/empty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({project:state.project.label,sub:state.sub.name})});
+  const j=await r.json();
+  if(!j.ok){alert("Nettoyage impossible : "+(j.error||""));return;}
+  alert(j.message||"Corbeille nettoyée.");
+  await refreshBackups(true);
+}
+async function openBackup(name,scope,subName=state.sub.name){
+  const r=await fetch(`/api/backup/open?project=${encodeURIComponent(state.project.label)}&sub=${encodeURIComponent(subName)}&name=${encodeURIComponent(name)}&scope=${encodeURIComponent(scope||"platform")}`);
+  const j=await r.json();if(!j.ok)alert("Ouverture impossible : "+(j.error||""));
+}
+async function delBackup(name,subName=state.sub.name){
+  if(!confirm("Supprimer « "+name+" » ? Le fichier sera déplacé dans _deleted_backup."))return;
+  const r=await fetch("/api/backup/delete",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({project:state.project.label,sub:subName,name,scope:"platform"})});
+  const j=await r.json();if(!j.ok)alert("Suppression impossible : "+(j.error||""));await refreshBackups(true);
+}
+async function restoreBackup(name,subName=state.sub.name){
+  if(!confirm("Restaurer « "+name+" » dans les backups de la plateforme ?"))return;
+  const r=await fetch("/api/backup/restore",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({project:state.project.label,sub:subName,name})});
+  const j=await r.json();if(!j.ok)alert("Restauration impossible : "+(j.error||""));await refreshBackups(true);
+}
+
+function startExcelAutoRefresh(){
+  if(!("EventSource" in window))return;
+  try{
+    const ev=new EventSource("/api/events");
+    ev.onopen=()=>{sseErrorShown=false;};
+    ev.addEventListener("excel_updated", (event)=>{
+      let payload={};
+      try{payload=JSON.parse(event.data||"{}");}catch(e){}
+      const version=Number(payload.version);
+      if(Number.isFinite(version) && version<=lastSseEventVersion)return;
+      if(Number.isFinite(version))lastSseEventVersion=version;
+      // Le serveur continue de surveiller Excel chaque seconde, mais ne
+      // reconstruit jamais le DOM automatiquement. C'est ce rechargement
+      // d'écran qui faisait disparaître brièvement la page. L'utilisateur
+      // garde la main avec le bouton « Actualiser maintenant ».
+      statusEl.style.display="block";
+      statusEl.innerHTML=`<span>Mise à jour Excel détectée${payload.updated?" à "+escapeHtml(payload.updated):""}. Cliquez sur <b>Actualiser maintenant</b> lorsque vous souhaitez afficher les nouvelles données.</span>`;
+    });
+    ev.onerror=()=>{
+      if(sseErrorShown)return;
+      sseErrorShown=true;
+      statusEl.style.display="block";
+      statusEl.innerHTML="<span>Connexion temps réel en attente. Le bouton Actualiser reste disponible.</span>";
+    };
+  }catch(e){}
+}
+
+// Le polling Excel à 1 seconde est réalisé par le serveur. Le navigateur
+// attend uniquement l'événement SSE : il ne reconstruit donc jamais la page
+// à intervalles fixes.
+
+/* =========================================================
+   Chrome cockpit (additif) : rail projets/sous-scopes,
+   onglets segmentés, jauge de synchronisation, mobile.
+   Aucune fonction existante n'est modifiée : renderPath est
+   simplement enveloppée pour rafraîchir le chrome à chaque
+   rendu, sans reconstruire #view (anti-clignotement préservé).
+   ========================================================= */
+const railNavEl=document.getElementById("railNav");
+const tabsbarEl=document.getElementById("tabsbar");
+const syncGaugeEl=document.getElementById("syncGauge");
+const syncValEl=document.getElementById("syncVal");
+let _pendingExcelUpdate=false;
+
+function toggleRail(){document.body.classList.toggle("rail-open");}
+function closeRail(){document.body.classList.remove("rail-open");}
+function refreshNow(){_pendingExcelUpdate=false;loadData(false,true);}
+
+function projCallout(label,i){return label==="All"?"ALL":"P"+(i+1);}
+
+/* Navigation depuis le rail — réplique exacte de la logique des cartes */
+function railProject(label){
+  const p=(DB&&DB.projects||[]).find(x=>x.label===label);if(!p)return;
+  state.project=p;state.sub=null;state.choice=null;render();closeRail();
+}
+function railSub(label,name){
+  const p=(DB&&DB.projects||[]).find(x=>x.label===label);
+  const s=p?(p.subs||[]).find(x=>x.name===name):null;
+  if(!p||!s)return;
+  state.project=p;state.sub=s;state.choice=null;state.kpiFilters={};state.kpiColumns=null;state.sortCol=null;render();closeRail();
+}
+function railHome(){state.project=null;state.sub=null;state.choice=null;render();closeRail();}
+
+/* Onglets — réplique exacte des cartes de choix (mêmes libellés) */
+function tabGo(choice){
+  if(!state.sub)return;
+  if(choice==="backup"){state.choice="backup";loadBackups();}
+  else{state.choice=choice;render();}
+}
+
+function renderRail(){
+  if(!railNavEl)return;
+  if(!DB||!DB.ok){
+    railNavEl.innerHTML=`<div class="rail-sec">Scopes</div>
+      <button class="rail-proj ${!state.project?"active":""}" onclick="railHome()"><span class="callout">PF</span><span class="lbl">Accueil</span></button>`;
+    return;
+  }
+  let h=`<button class="rail-proj ${!state.project?"active":""}" onclick="railHome()"><span class="callout">PF</span><span class="lbl">Vue d'ensemble</span></button>
+    <div class="rail-sec">Scopes</div>`;
+  (DB.projects||[]).forEach((p,i)=>{
+    const isAll=p.label==="All";
+    const active=state.project&&state.project.label===p.label;
+    h+=`<button class="rail-proj ${active?"active":""} ${isAll?"is-all":""}" onclick='railProject(${jsArg(p.label)})' title="${escapeAttr(p.label)}">
+      <span class="callout">${projCallout(p.label,i)}</span><span class="lbl">${escapeHtml(p.label)}</span><span class="n">${(p.subs||[]).length}</span></button>`;
+    if(active&&(p.subs||[]).length){
+      h+=`<div class="rail-subs">`+p.subs.map(s=>
+        `<button class="rail-sub ${state.sub&&state.sub.name===s.name?"active":""}" onclick='railSub(${jsArg(p.label)},${jsArg(s.name)})' title="${escapeAttr(s.name)}">${escapeHtml(s.name)}</button>`
+      ).join("")+`</div>`;
+    }
+  });
+  railNavEl.innerHTML=h;
+}
+
+function renderTabs(){
+  if(!tabsbarEl)return;
+  if(!state.sub){tabsbarEl.className="tabsbar";tabsbarEl.innerHTML="";return;}
+  const defs=[["plan","01","Plan de saisie"],["kpi","02","Tableaux KPI"],["backup","03","Backup files"],["pathppt","04","PathForward PPT"]];
+  tabsbarEl.className="tabsbar on";
+  tabsbarEl.innerHTML=defs.map(([key,n,label])=>
+    `<button class="seg ${state.choice===key?"active":""}" onclick="tabGo('${key}')"><span class="sn">${n}</span>${label}</button>`
+  ).join("");
+}
+
+function renderSync(){
+  if(!syncGaugeEl)return;
+  let mode="ok",val="—";
+  if(!DB||!DB.ok){mode="offline";val=DB?"Indisponible":"—";}
+  else if(DB.syncing){mode="syncing";val="Synchro…";}
+  else if(_pendingExcelUpdate){mode="update";val="MAJ dispo";}
+  else{mode="ok";val=DB.updated||"—";}
+  syncGaugeEl.className="gauge "+mode;
+  if(syncValEl)syncValEl.textContent=val;
+}
+
+/* Enveloppe renderPath : maintient le chrome synchronisé à chaque rendu. */
+const _origRenderPath=renderPath;
+renderPath=function(){_origRenderPath();renderRail();renderTabs();renderSync();};
+
+/* La bannière SSE existante prévient d'une mise à jour Excel sans reconstruire
+   le DOM ; on reflète simplement cet état dans la jauge, sans toucher au SSE. */
+if(statusEl){
+  new MutationObserver(()=>{
+    const t=statusEl.textContent||"";
+    if(/Mise à jour Excel détectée/.test(t)){_pendingExcelUpdate=true;renderSync();}
+  }).observe(statusEl,{childList:true,subtree:true,characterData:true});
+}
+
+/* =========================== CHATBOT PATH FORWARD =========================== */
+const aiLaunchEl=document.getElementById("aiLaunch"),aiPanelEl=document.getElementById("aiPanel"),aiCloseEl=document.getElementById("aiClose"),aiMessagesEl=document.getElementById("aiMessages"),aiFormEl=document.getElementById("aiForm"),aiInputEl=document.getElementById("aiInput"),aiSendEl=document.getElementById("aiSend"),aiModeLabelEl=document.getElementById("aiModeLabel");
+let aiStarted=false,aiBusy=false,aiStatusLoaded=false,aiContextKey="",aiHistory=[];
+
+async function aiLoadStatus(){
+  if(aiStatusLoaded)return;
+  aiStatusLoaded=true;
+  try{
+    const response=await fetch("/api/ai/status");
+    const data=await response.json();
+    if(!response.ok||!data.ok)throw new Error("status");
+    /* Le statut technique reste disponible via /api/ai/status, mais n’est
+       volontairement plus affiché dans l’interface utilisateur. */
+    if(aiModeLabelEl){aiModeLabelEl.textContent="";aiModeLabelEl.hidden=true;}
+  }catch(_error){
+    if(aiModeLabelEl){aiModeLabelEl.textContent="";aiModeLabelEl.hidden=true;}
+  }
+}
+
+const AI_SECTION_STYLE={
+  "Synthèse":"summary",
+  "Points favorables":"positive",
+  "Constats factuels":"factual",
+  "Alertes / écarts à traiter":"negative",
+  "Actions recommandées":"positive",
+  "Limites de l'analyse":"neutral",
+  "Question nécessaire":"negative",
+  /* Compatibilité avec les anciennes réponses déjà enregistrées. */
+  "Constats clés":"factual",
+  "Contrôles chiffrés calculés par Python":"factual",
+  "Actions proposées":"positive",
+  "Risques / points à vérifier":"negative"
+};
+
+function aiRenderAssistant(message,text){
+  const value=String(text||"").trim();
+  const blocks=value.split(/\n{2,}/).map(block=>block.trim()).filter(Boolean);
+  const hasStructuredSection=blocks.some(block=>AI_SECTION_STYLE[block.split("\n")[0].trim()]);
+  if(!hasStructuredSection){message.textContent=value;return;}
+
+  message.classList.add("structured");
+  blocks.forEach((block,index)=>{
+    const lines=block.split("\n").map(line=>line.trim()).filter(Boolean);
+    if(!lines.length)return;
+    const heading=lines[0];
+    const sectionStyle=AI_SECTION_STYLE[heading];
+    if(index===0&&!sectionStyle){
+      const title=document.createElement("div");title.className="ai-response-title";title.textContent=heading;
+      message.appendChild(title);return;
+    }
+    if(sectionStyle){
+      const section=document.createElement("section");section.className=`ai-response-section ${sectionStyle}`;
+      const title=document.createElement("h4");title.textContent=heading;section.appendChild(title);
+      const content=lines.slice(1);
+      if(content.some(line=>/^[•\-]/.test(line))){
+        const list=document.createElement("ul");
+        content.forEach(line=>{const item=document.createElement("li");item.textContent=line.replace(/^[•\-]\s*/,"");list.appendChild(item);});
+        section.appendChild(list);
+      }else{
+        const paragraph=document.createElement("p");paragraph.textContent=content.join(" ");section.appendChild(paragraph);
+      }
+      message.appendChild(section);return;
+    }
+    const paragraph=document.createElement("p");paragraph.textContent=lines.join(" ");message.appendChild(paragraph);
+  });
+}
+
+function aiAppend(role,text,actions=[]){
+  const message=document.createElement("div");
+  message.className=`ai-message ${role}`;
+  if(String(role).split(/\s+/).includes("assistant")&&!String(role).includes("error")&&!String(role).includes("loading")){
+    aiRenderAssistant(message,text);
+  }else{
+    message.textContent=String(text||"");
+  }
+  aiMessagesEl.appendChild(message);
+  if(Array.isArray(actions)&&actions.length){
+    const box=document.createElement("div");box.className="ai-actions";
+    actions.forEach(action=>{
+      if(!action||action.type!=="navigate")return;
+      const button=document.createElement("button");button.type="button";button.className="ai-action";button.textContent=action.label||"Afficher";
+      button.onclick=()=>aiNavigate(action);
+      box.appendChild(button);
+    });
+    if(box.childNodes.length)aiMessagesEl.appendChild(box);
+  }
+  aiMessagesEl.scrollTop=aiMessagesEl.scrollHeight;
+  return message;
+}
+
+function aiOpen(){
+  aiPanelEl.hidden=false;aiLaunchEl.setAttribute("aria-expanded","true");
+  aiLoadStatus();
+  if(!aiStarted){
+    aiStarted=true;
+    aiAppend("assistant","Bonjour. Sélectionnez un sous-projet, puis demandez une analyse KPI, un calcul, le Plan de saisie ou les backups.");
+  }
+  setTimeout(()=>aiInputEl.focus(),0);
+}
+function aiClose(){aiPanelEl.hidden=true;aiLaunchEl.setAttribute("aria-expanded","false");aiLaunchEl.focus();}
+aiLaunchEl.addEventListener("click",()=>aiPanelEl.hidden?aiOpen():aiClose());
+aiCloseEl.addEventListener("click",aiClose);
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!aiPanelEl.hidden)aiClose();});
+
+function aiNavigate(action){
+  const project=(DB?.projects||[]).find(item=>item.label===action.project);
+  const sub=project?(project.subs||[]).find(item=>item.name===action.sub):null;
+  if(!project||!sub){aiAppend("assistant error","Ce sous-projet n’est plus disponible dans vos accès.");return;}
+  state.project=project;state.sub=sub;state.choice=action.choice||null;state.kpiFilters={};state.kpiColumns=null;state.sortCol=null;
+  if(state.choice==="backup")loadBackups();else render();
+  aiClose();
+}
+
+async function aiAsk(question){
+  const value=String(question||"").trim();
+  if(!value||aiBusy)return;
+  const currentContext=(state.project&&state.sub)?`${state.project.label}\u0000${state.sub.name}`:"global";
+  if(aiContextKey&&aiContextKey!==currentContext)aiHistory=[];
+  aiContextKey=currentContext;
+  aiAppend("user",value);aiInputEl.value="";aiBusy=true;aiSendEl.disabled=true;aiSendEl.textContent="…";
+  const loading=aiAppend("assistant loading","Analyse des données autorisées…");
+  try{
+    const payload={message:value,history:aiHistory.slice(-8)};
+    if(state.project&&state.sub){payload.project=state.project.label;payload.sub=state.sub.name;}
+    const response=await fetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    let data={};try{data=await response.json();}catch(_error){}
+    loading.remove();
+    if(!response.ok||!data.ok){aiAppend("assistant error",data.error||"L’assistant est momentanément indisponible.");return;}
+    const answer=data.answer||"Je n’ai pas de réponse certaine.";
+    aiAppend("assistant",answer,data.actions||[]);
+    aiHistory.push({role:"user",content:value},{role:"assistant",content:answer});
+    aiHistory=aiHistory.slice(-8);
+    if(aiModeLabelEl){aiModeLabelEl.textContent="";aiModeLabelEl.hidden=true;}
+  }catch(_error){
+    loading.remove();aiAppend("assistant error","Serveur inaccessible. Vérifiez que Path Forward est lancé.");
+  }finally{
+    aiBusy=false;aiSendEl.disabled=false;aiSendEl.textContent="Envoyer";aiInputEl.focus();
+  }
+}
+aiFormEl.addEventListener("submit",event=>{event.preventDefault();aiAsk(aiInputEl.value);});
+aiInputEl.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();aiAsk(aiInputEl.value);}});
+document.querySelectorAll("[data-ai-question]").forEach(button=>button.addEventListener("click",()=>aiAsk(button.dataset.aiQuestion)));
+
+
+bootstrapAuth();
+</script>
+</body>
+</html>

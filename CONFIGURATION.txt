@@ -1,0 +1,28 @@
+CONFIGURATION PATH FORWARD V56 - QWEN LOCAL
+
+La configuration reste optionnelle. Pour personnaliser l'application, copiez
+config.template.json vers config.json dans le même dossier que app.py.
+
+SECTION local_ai
+- enabled : active ou désactive Qwen local.
+- model_path : chemin du fichier Qwen3-0.6B-Q8_0.gguf.
+- base_url : doit rester une adresse locale, par défaut http://127.0.0.1:11435.
+- auto_start : démarre automatiquement llama-server avec le cockpit.
+- llama_server_executable : nom ou chemin de llama-server.exe.
+- timeout_seconds : délai maximal d'une réponse locale.
+- context_size : taille du contexte llama.cpp.
+- cpu_threads : 0 laisse llama.cpp choisir automatiquement.
+- max_predict_tokens : longueur maximale de la génération.
+
+VARIABLES D'ENVIRONNEMENT OPTIONNELLES
+- PF_QWEN_MODEL : chemin absolu du fichier GGUF.
+- PF_QWEN_URL : adresse locale du serveur llama.cpp.
+- PF_LLAMA_SERVER : chemin absolu de llama-server.exe.
+- PF_CONFIG : chemin d'un autre fichier config.json.
+
+Aucune variable de clé API n'est utilisée.
+
+HEBERGEMENT
+Le modèle GGUF et llama.cpp doivent être présents sur la machine qui exécute
+app.py. Le modèle installé uniquement sur votre PC ne sera pas disponible sur
+un autre serveur.

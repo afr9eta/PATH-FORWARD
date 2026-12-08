@@ -1,0 +1,10 @@
+PATH FORWARD V55 - QWEN LOCAL CPU
+
+- Remplacement du fournisseur IA cloud par Qwen3-0.6B-Q8_0.gguf local.
+- Suppression de la necessite d'une cle API.
+- Demarrage automatique de llama-server sur l'interface loopback.
+- Route /api/ai/status adaptee au statut du modele local.
+- Mode de reponse local-qwen affiche dans l'interface.
+- Conservation du fallback Python securise.
+- Ajout des scripts d'installation et de diagnostic Qwen.
+- Configuration locale via local_ai dans config.json.

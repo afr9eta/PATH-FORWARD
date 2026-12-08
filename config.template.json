@@ -1,0 +1,40 @@
+{
+  "excel_file": "",
+  "platform_dir": "",
+  "users_file": "",
+  "host": "127.0.0.1",
+  "port": 8050,
+  "tls_cert": "",
+  "tls_key": "",
+  "allow_insecure_network": false,
+  "plan_master_ppt": "",
+  "plan_preview_width": 1200,
+  "plan_preview_height": 675,
+  "path_forward_slide_no": 2,
+  "backup_scan_cache_ttl": 3.0,
+  "excel_poll_seconds": 1.0,
+  "local_ai": {
+    "enabled": true,
+    "provider": "qwen-local",
+    "model_name": "Qwen3-0.6B-Q8_0",
+    "model_path": "models/Qwen3-0.6B-Q8_0.gguf",
+    "base_url": "http://127.0.0.1:11435",
+    "auto_start": true,
+    "llama_server_executable": "llama-server",
+    "timeout_seconds": 25,
+    "temperature": 0.1,
+    "context_size": 4096,
+    "cpu_threads": 0,
+    "max_predict_tokens": 420,
+    "knowledge_top_k": 3,
+    "max_context_chars": 6500,
+    "max_answer_chars": 3200
+  },
+  "source_roots": [],
+  "teams_general_dirs": [],
+  "extra_source_backup_dirs": {},
+  "pathforward_ppts": {},
+  "preferred_excel_name_keywords": [
+    "ThePathForward - Copie (2)"
+  ]
+}

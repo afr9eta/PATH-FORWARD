@@ -1,0 +1,21 @@
+Correctif Plan de saisie — master global
+========================================
+
+Ce correctif empêche la plateforme d'utiliser un PPT sous-scope de 4 slides
+comme master global Plan De Saisie.
+
+Erreur corrigée :
+- BENELUX : plage 7-7 alors que le PPT utilisé contient seulement 4 slides.
+
+Nouvelle règle :
+- Le master global doit contenir au minimum toutes les slides déclarées dans PLAN_FIXED_RANGES.
+- Si le fichier platform_data/plan_de_saisie_ppt/Plan De Saisie.pptx contient seulement 4 slides,
+  il est ignoré pour le découpage des sections.
+- La plateforme cherche un vrai master global ailleurs.
+- Si aucun master global complet n'est trouvé, elle demande d'importer le PPT global via Remplacer master.
+
+À faire si l'erreur continue :
+1. Ouvrir la plateforme.
+2. Dans Plan de saisie, cliquer sur Remplacer master.
+3. Importer le PPT global complet Plan De Saisie.pptx, pas un PPT de sous-scope.
+4. Cliquer sur Reconstruire depuis master.

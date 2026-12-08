@@ -1,0 +1,46 @@
+ARCHITECTURE MODULAIRE — PATH FORWARD
+=====================================
+
+app.py
+  Point d'entrée uniquement : appelle pathforward.http_server.main().
+
+pathforward/
+  config.py          Configuration portable, découverte Teams/OneDrive et chemins.
+  utils.py           Fonctions sûres partagées : slug, fichiers, multipart, ouverture.
+  excel_service.py   Lecture Excel en cache, règles Projet/Sous-scope, polling 1 seconde.
+  plan_service.py    Images/cache Plan de saisie, master global, reconstruction explicite.
+  backup_service.py  Recherche multi-racines mise en cache, vue par sous-projet,
+                     rangement plateforme, nettoyage contrôlé de corbeille,
+                     scan Teams partagé, versions, téléchargement, restauration,
+                     complétude et liens KPI.
+  ppt_service.py     Copies plateforme des PPT PathForward par sous-scope.
+  ai_service.py      Orchestration du chatbot : calculs Python, mémoire courte,
+                     planification validée et Excel/Plan/Backup filtrés par droits.
+  ai_prompts.py      Schémas JSON stricts, prompts métier et rendu stable des
+                     synthèses, constats, risques, actions et limites.
+  qwen_llm_service.py / qwen_runtime.py
+                     Integration Qwen locale via llama.cpp, sans fournisseur cloud.
+  knowledge_service.py
+                     Index lexical local léger pour les documents Knowledge ;
+                     aucun modèle ni service lourd n'est lancé sur le PC.
+  http_server.py     Routes API existantes et serveur local.
+
+Règle de performance
+--------------------
+L'affichage du Plan de saisie ne démarre jamais PowerPoint. Il lit le cache puis les
+images présentes dans les anciens dossiers. PowerPoint est utilisé uniquement par les
+actions « Reconstruire depuis master », « Ouvrir PPT » ou les actions d'édition/import.
+
+Règle master
+------------
+Le master global est validé avec au moins 37 slides, correspondant aux plages connues.
+Un PPT de 4 slides ne peut donc pas être utilisé comme master global.
+
+Recherche PPT Teams/OneDrive
+----------------------------
+Quand aucune image de preview n'existe, le service parcourt récursivement la racine du
+fichier Excel officiel puis les dossiers Projet/Sous-projet et leurs sous-dossiers pour
+repérer les fichiers .ppt/.pptx. Les racines historiques de la plateforme restent
+également couvertes. Le PPT retenu est celui dont le chemin et le nom correspondent au
+projet et au sous-projet demandés. L'index est mis en cache et PowerPoint n'est jamais
+lancé pendant ce parcours.
